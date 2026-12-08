@@ -1,0 +1,16 @@
+{
+  "name": "Sangīta Scanner — Carnatic Music Studio",
+  "short_name": "Sangīta",
+  "description": "Scan Carnatic music books with your mobile camera, edit swaras & sahitya in Indian scripts or Roman notation, and customize Varnam/Kirtanam/Varisai playback.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#14100d",
+  "theme_color": "#b45309",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231f1610'/%3E%3Ccircle cx='64' cy='64' r='44' fill='none' stroke='%23e5a93c' stroke-width='6'/%3E%3Ctext x='64' y='78' text-anchor='middle' font-size='52' fill='%23f5d076' font-family='serif'%3E%E0%A4%B8%3C/text%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}

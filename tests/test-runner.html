@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sangīta Scanner Test Suite</title>
+  <style>
+    body { font-family: monospace; background: #120e0b; color: #f6efe6; padding: 20px; }
+    .pass { color: #2ea87e; }
+    .fail { color: #ff6b6b; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Sangīta Scanner Automated Tests</h1>
+  <pre id="results">Running...</pre>
+  <script type="module">
+    import {
+      parseSwaraToken,
+      formatSwaraBaseDisplay,
+      formatSwaraDisplay,
+      formatSwaraEditable,
+      tokenizeSwaraLine,
+      parseCompositionText,
+      alignSwaraAndSahitya,
+      extractSahityaWords,
+      transliterateCompositionText,
+      parseScannedCarnaticText,
+    } from '../js/notation-parser.js';
+    import {
+      createDefaultPerformanceConfig,
+      buildPerformancePlan,
+    } from '../js/performance-engine.js';
+    import { CarnaticAudioEngine } from '../js/audio-engine.js';
+    import { JANYA_RAGAS, MELAKARTA_RAGAS, RAGAS, SAMPLE_COMPOSITIONS, SWARASTHANA_SEMITONES } from '../js/carnatic-data.js';
+    import { transliterateSahityaText } from '../js/indic-transliterator.js';
+
+    const logs = [];
+    let passed = 0;
+    let failed = 0;
+
+    function assert(condition, name) {
+      if (condition) {
+        passed++;
+        logs.push(`PASS: ${name}`);
+      } else {
+        failed++;
+        logs.push(`FAIL: ${name}`);
+      }
+    }
+
+    function assertEq(actual, expected, name) {
+      const ok = JSON.stringify(actual) === JSON.stringify(expected);
+      if (ok) {
+        passed++;
+        logs.push(`PASS: ${name}`);
+      } else {
+        failed++;
+        logs.push(`FAIL: ${name} -> got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+      }
+    }
+
+    // 1. Roman Caps/Dot Octave Convention
+    const midS = parseSwaraToken('s');
+    assertEq(midS.octave, 0, 'lowercase s is middle octave (0)');
+    assertEq(formatSwaraDisplay(midS, 'roman'), 'S', 'middle s renders as S');
+
+    const upperS = parseSwaraToken('S');
+    assertEq(upperS.octave, 1, 'UPPERCASE S is higher octave (+1)');
+    assertEq(formatSwaraDisplay(upperS, 'roman'), 'S\u0307', 'UPPERCASE S renders with dot on top Ṡ');
+
+    const upperG = parseSwaraToken('G');
+    assertEq(upperG.octave, 1, 'UPPERCASE G is higher octave (+1)');
+    assertEq(formatSwaraDisplay(upperG, 'roman'), 'G\u0307', 'UPPERCASE G renders with dot on top Ġ');
+
+    const lowerDotBefore = parseSwaraToken('.s');
+    assertEq(lowerDotBefore.octave, -1, '.s is lower octave (-1)');
+    assertEq(formatSwaraDisplay(lowerDotBefore, 'roman'), 'S\u0323', '.s renders with dot below Ṣ');
+
+    const lowerDotAfter = parseSwaraToken('p.');
+    assertEq(lowerDotAfter.octave, -1, 'p. is lower octave (-1)');
+    assertEq(formatSwaraDisplay(lowerDotAfter, 'roman'), 'P\u0323', 'p. renders with dot below P̣');
+
+    const lowerUpperDot = parseSwaraToken('.S');
+    assertEq(lowerUpperDot.octave, -1, '.S with dot is lower octave (-1)');
+
+    // 2. Indian script parsing & transliteration
+    const telUpper = parseSwaraToken('స\u0307');
+    assertEq(telUpper.base, 'S', 'Telugu స̇ parses as S');
+    assertEq(telUpper.octave, 1, 'Telugu స̇ parses as upper octave');
+
+    const tamLower = parseSwaraToken('ஸ\u0323');
+    assertEq(tamLower.base, 'S', 'Tamil ஸ̣ parses as S');
+    assertEq(tamLower.octave, -1, 'Tamil ஸ̣ parses as lower octave');
+
+    const devText = transliterateCompositionText('# Pallavi\nSwara: s r G .p ,', 'devanagari');
+    assert(devText.includes('पल्लवी') && devText.includes('स रि ग\u0307 प\u0323 ,'), `Devanagari transliteration preserves octaves (${devText})`);
+
+    const backToRoman = transliterateCompositionText(devText, 'roman');
+    assert(backToRoman.includes('s r G .p ,'), `Roundtrip Devanagari -> Roman preserves caps/dot rule (${backToRoman})`);
+
+    // 3. Speed grouping & sustain & Swara+Sahitya alignment
+    const tokens = tokenizeSwaraLine('s , (r g m p) | S ;');
+    assertEq(tokens.length, 9, 'Tokenized s , (r g m p) | S ; into 9 tokens');
+    assertEq(tokens[2].duration, 0.25, 'Grouped (r g m p) gives 0.25 beat duration per note');
+
+    const parsed = parseCompositionText('# Pallavi\nSwara: s , r g\nSahitya: Va - ta -');
+    const aligned = alignSwaraAndSahitya(parsed[0].lines[0]);
+    assertEq(aligned.map((a) => a.syllable), ['Va', '', 'ta', ''], 'Swara+Sahitya aligned with melisma dashes');
+
+    // 4. Varnam performance structure customization
+    const varnamSample = SAMPLE_COMPOSITIONS.find((c) => c.id === 'varnam-ninnukori-mohanam');
+    const varnamSections = parseCompositionText(varnamSample.text);
+    const varnamCfg = createDefaultPerformanceConfig('varnam', varnamSections);
+    varnamCfg.sectionRepeats[varnamSections[0].id] = 3; // Pallavi 3x
+    varnamCfg.sectionRepeats[varnamSections[1].id] = 2; // Anupallavi 2x
+    varnamCfg.sectionRepeats[varnamSections[3].id] = 2; // Charanam 2x
+    const plan = buildPerformancePlan(varnamSections, varnamCfg);
+
+    const pallaviInitialSteps = plan.filter((s) => s.sectionKind === 'pallavi' && s.roleLabel === 'Purvanga');
+    assertEq(pallaviInitialSteps.length, 3, 'Varnam Pallavi repeats customized n=3 times');
+    assert(plan.some((s) => s.roleLabel === 'Return to Pallavi'), 'Varnam returns to Pallavi after Muktayi Swaram');
+    const charanamReturns = plan.filter((s) => s.roleLabel === 'Return to Charanam');
+    assertEq(charanamReturns.length, 4, 'Varnam cycles back to Charanam after each of 4 Ettugada Swaras');
+
+    // 5. Trikala Sarali Varisai
+    const saraliSample = SAMPLE_COMPOSITIONS.find((c) => c.id === 'sarali-varisai-1');
+    const saraliSections = parseCompositionText(saraliSample.text);
+    const saraliCfg = createDefaultPerformanceConfig('sarali_varisai', saraliSections);
+    const saraliPlan = buildPerformancePlan(saraliSections, saraliCfg);
+    assert(saraliPlan.some((s) => s.speedMultiplier === 4), 'Sarali Varisai Trikala includes 4x speed');
+
+    // 6. OCR post-processing cleanup
+    const ocrOut = parseScannedCarnaticText('Pallavi\ns r g m I p d n S\nSa ri ga ma I pa dha ni Sa');
+    assert(ocrOut.includes('# Pallavi') && ocrOut.includes('Swara:') && ocrOut.includes('Sahitya:'), 'OCR cleanup structures section, Swara, and Sahitya');
+
+    // 7. One-beat & multi-beat sustain audio duration merging
+    const sustainSecs = parseCompositionText('# Pallavi\nSwara: s , | p , , , | S ;');
+    const sustainCfg = createDefaultPerformanceConfig('geetham', sustainSecs);
+    sustainCfg.sectionRepeats[sustainSecs[0].id] = 1;
+    const sustainPlan = buildPerformancePlan(sustainSecs, sustainCfg);
+    const audioEng = new CarnaticAudioEngine();
+    audioEng.loadPlan(sustainPlan);
+    assertEq(audioEng.flatQueue[0].sustainTotalBeats, 2, 'One-beat sustain (s ,) sustains for 2 beats');
+    assertEq(audioEng.flatQueue[2].sustainTotalBeats, 4, 'Three-comma sustain (p , , ,) sustains for 4 beats');
+    assertEq(audioEng.flatQueue[6].sustainTotalBeats, 3, 'Semicolon sustain (S ;) sustains for 3 beats');
+
+    // 8. Word spaces in both Swara & Sahitya parts
+    const wordSecs = parseCompositionText('# Pallavi\nSwara: ggr, ssrr | p,dp | S, dp | gdpg | rsrg\nSahitya: Nin,nu, ko,ri, | ni,khi,- | la, lo,- | ka,na,- | ya,ka,');
+    const wordAligned = alignSwaraAndSahitya(wordSecs[0].lines[0]);
+    assert(wordAligned.some((c) => c.type === 'space'), 'Word space cell created between linked Swara & Sahitya words');
+    const reconstructedWords = extractSahityaWords(wordSecs[0].lines);
+    assertEq(reconstructedWords, 'Ninnu kori nikhila lokanayaka', 'Sahitya words reconstructed across barlines and spaces');
+    const wordPlan = buildPerformancePlan(wordSecs, createDefaultPerformanceConfig('geetham', wordSecs));
+    assert(!wordPlan[0].events.some((e) => e.type === 'space'), 'Word spaces take zero musical time in playback queue');
+
+    // 9. Indic Tara Sthayi & Mandra Sthayi parsing & clean base-glyph display
+    const indicClusters = [
+      { script: 'devanagari', line: 'ध\u0323स\u0307रि\u0307ग\u0307', expectedOcts: [-1, 1, 1, 1], expectedBases: ['ध', 'स', 'रि', 'ग'] },
+      { script: 'telugu', line: 'ద\u0323స\u0307రి\u0307గ\u0307', expectedOcts: [-1, 1, 1, 1], expectedBases: ['ద', 'స', 'రి', 'గ'] },
+      { script: 'tamil', line: 'த\u0323ஸ\u0307ரி\u0307க\u0307', expectedOcts: [-1, 1, 1, 1], expectedBases: ['த', 'ஸ', 'ரி', 'க'] },
+      { script: 'kannada', line: 'ದ\u0323ಸ\u0307ರಿ\u0307ಗ\u0307', expectedOcts: [-1, 1, 1, 1], expectedBases: ['ದ', 'ಸ', 'ರಿ', 'ಗ'] },
+      { script: 'malayalam', line: 'ധ\u0323സ\u0307രി\u0307ഗ\u0307', expectedOcts: [-1, 1, 1, 1], expectedBases: ['ധ', 'സ', 'രി', 'ഗ'] },
+    ];
+    for (const ic of indicClusters) {
+      const toks = tokenizeSwaraLine(ic.line);
+      assertEq(toks.map((t) => t.octave), ic.expectedOcts, `${ic.script} cluster octaves (${ic.line})`);
+      assertEq(toks.map((t) => formatSwaraBaseDisplay(t, ic.script)), ic.expectedBases, `${ic.script} clean base glyphs without combining dots`);
+    }
+    const telPrefixCluster = tokenizeSwaraLine('.ద.సరి\'');
+    assertEq(telPrefixCluster.map((t) => t.octave), [-1, -1, 1], 'Telugu prefix-dot (.ద.స) and apostrophe (రి\') parse accurately');
+
+    // 10. Sahitya transliteration across Indian scripts
+    assertEq(transliterateSahityaText('Ninnu kori', 'telugu'), 'నిన్ను కొరి', 'Roman Sahitya transliterates to Telugu');
+    assertEq(transliterateSahityaText('Ninnu kori', 'devanagari'), 'निन्नु कोरि', 'Roman Sahitya transliterates to Devanagari');
+    assertEq(transliterateSahityaText('Sri ganapatim', 'tamil'), 'ஸ்ரீ கநபதிம்', 'Roman Sahitya transliterates to Tamil');
+    assertEq(transliterateSahityaText('Ninnu kori', 'kannada'), 'ನಿನ್ನು ಕೊರಿ', 'Roman Sahitya transliterates to Kannada');
+    assertEq(transliterateSahityaText('Ninnu kori', 'malayalam'), 'നിന്നു കൊരി', 'Roman Sahitya transliterates to Malayalam');
+    assertEq(transliterateSahityaText('నిన్ను కొరి', 'devanagari'), 'निन्नु कोरि', 'Telugu Sahitya transliterates to Devanagari');
+    assertEq(transliterateSahityaText('నిన్ను కొరి', 'roman'), 'ninnu kori', 'Telugu Sahitya transliterates to Roman');
+    const fullTel = transliterateCompositionText('# Pallavi\nSwara: g g r ,\nSahitya: Nin,nu, ko,ri,', 'telugu');
+    assert(fullTel.includes('# పల్లవి') && fullTel.includes('గ గ రి ,') && fullTel.includes('నిన్,ను, కొ,రి,'), `Full composition converts section, Swara, and Sahitya to Telugu (${fullTel})`);
+
+    // 11. 72 Melakartas & Carnatic Janya Ragas completeness
+    const melas = Object.values(MELAKARTA_RAGAS);
+    assertEq(melas.length, 72, 'All 72 Melakarta ragas present');
+    assertEq(melas.map((m) => m.melaNumber), Array.from({ length: 72 }, (_, i) => i + 1), 'Melakarta numbers 1..72 contiguous');
+    assertEq(RAGAS.kanakangi.map, { S: 'S', R: 'R1', G: 'G1', M: 'M1', P: 'P', D: 'D1', N: 'N1' }, 'Mela 1 Kanakangi swarasthanas valid');
+    assertEq(RAGAS.shanmukhapriya.map, { S: 'S', R: 'R2', G: 'G2', M: 'M2', P: 'P', D: 'D1', N: 'N2' }, 'Mela 56 Shanmukhapriya swarasthanas valid');
+    assertEq(RAGAS.rasikapriya.map, { S: 'S', R: 'R3', G: 'G3', M: 'M2', P: 'P', D: 'D3', N: 'N3' }, 'Mela 72 Rasikapriya swarasthanas valid');
+    const janyas = Object.values(JANYA_RAGAS);
+    assert(janyas.length >= 90, `Extensive Janya ragas loaded (${janyas.length})`);
+    const allMapsValid = Object.values(RAGAS).every((r) =>
+      Object.values(r.map).every((sw) => Object.prototype.hasOwnProperty.call(SWARASTHANA_SEMITONES, sw))
+    );
+    assert(allMapsValid, 'Every Melakarta and Janya raga has valid swarasthana mappings');
+
+    const summary = `Total: ${passed + failed} | Passed: ${passed} | Failed: ${failed}`;
+    const el = document.getElementById('results');
+    el.innerHTML = `<span class="${failed === 0 ? 'pass' : 'fail'}">${summary}</span>\n\n` + logs.join('\n');
+    window.__TEST_SUMMARY__ = { passed, failed, logs };
+  </script>
+</body>
+</html>
