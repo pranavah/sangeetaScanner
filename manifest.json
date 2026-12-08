@@ -1,7 +1,7 @@
 {
-  "name": "Sangīta Scanner — Carnatic Music Studio",
+  "name": "Sangīta Studio — Carnatic Music Editor & Player",
   "short_name": "Sangīta",
-  "description": "Scan Carnatic music books with your mobile camera, edit swaras & sahitya in Indian scripts or Roman notation, and customize Varnam/Kirtanam/Varisai playback.",
+  "description": "Edit Carnatic music swaras & sahitya in Indian scripts or Roman notation, customize Varnam/Kirtanam/Varisai playback, and practice with 72 Melakarta & Janya ragas.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#14100d",

@@ -9,7 +9,6 @@ const LOCAL_ASSETS = [
   './js/notation-parser.js',
   './js/performance-engine.js',
   './js/audio-engine.js',
-  './js/camera-ocr.js',
   './js/app.js',
   './manifest.json',
 ];

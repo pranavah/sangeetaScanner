@@ -300,6 +300,50 @@ export class CarnaticAudioEngine {
     }
   }
 
+  // Single-bow legato phrase for Violin across multiple notes under a continued Sahitya syllable
+  triggerViolinBowPhrase(points, time, durationSec) {
+    if (!this.melodyEnabled || !this.ctx || !points?.length) return;
+    const gain = this.ctx.createGain();
+    const vol = this.melodyVolume * 0.45;
+    gain.connect(this.masterGain);
+
+    const firstHz = points[0].hz;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(firstHz, time);
+
+    lfo.frequency.value = 5.5;
+    lfoGain.gain.setValueAtTime(firstHz * 0.01, time);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    for (let i = 1; i < points.length; i++) {
+      const pt = points[i];
+      if (!pt.hz) continue;
+      osc.frequency.setTargetAtTime(pt.hz, time + pt.offsetSec, 0.022);
+      lfoGain.gain.setValueAtTime(pt.hz * 0.01, time + pt.offsetSec);
+    }
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(3600, firstHz * 4.5), time);
+
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(vol * 0.72, time + 0.055);
+    gain.gain.setValueAtTime(vol * 0.68, time + Math.max(0.065, durationSec - 0.03));
+    gain.gain.exponentialRampToValueAtTime(0.001, time + durationSec + 0.05);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    osc.start(time);
+    lfo.start(time);
+    osc.stop(time + durationSec + 0.06);
+    lfo.stop(time + durationSec + 0.06);
+  }
+
   // ========================
   // TALA METRONOME
   // ========================
@@ -375,6 +419,42 @@ export class CarnaticAudioEngine {
         k++;
       }
       curr.sustainTotalBeats = total;
+      curr.bowTotalBeats = total;
+      curr.bowPhraseNotes = [];
+      curr.inParentBow = false;
+    }
+
+    // Group consecutive swaras into single-bow legato phrases when Sahitya continues (',' or '.' or '-')
+    for (let i = 0; i < this.flatQueue.length; i++) {
+      const curr = this.flatQueue[i];
+      if (curr.event.type !== 'swara' || curr.inParentBow) continue;
+
+      const phraseNotes = [];
+      let endBeat = curr.startBeat + curr.sustainTotalBeats;
+      let k = i + 1;
+      while (k < this.flatQueue.length && this.flatQueue[k].step.stepIndex === curr.step.stepIndex) {
+        const nextItem = this.flatQueue[k];
+        if (nextItem.event.type === 'sustain') {
+          k++;
+          continue;
+        }
+        if (nextItem.event.type === 'swara' && nextItem.event.continued) {
+          nextItem.inParentBow = true;
+          phraseNotes.push({
+            event: nextItem.event,
+            beatOffset: nextItem.startBeat - curr.startBeat,
+          });
+          endBeat = nextItem.startBeat + nextItem.sustainTotalBeats;
+          k++;
+          continue;
+        }
+        break;
+      }
+
+      if (phraseNotes.length > 0) {
+        curr.bowPhraseNotes = phraseNotes;
+        curr.bowTotalBeats = endBeat - curr.startBeat;
+      }
     }
 
     this.totalBeats = beatCursor;
@@ -478,9 +558,24 @@ export class CarnaticAudioEngine {
         if (item.event.type === 'swara') {
           const hz = this.resolveSwaraHz(item.event);
           if (hz) {
-            const soundDurSec = (item.sustainTotalBeats || item.durBeats) * secPerBeat;
-            const playDur = soundDurSec > 0.14 ? soundDurSec - 0.02 : soundDurSec * 0.94;
-            this.triggerSwara(hz, t, playDur);
+            if (this.instrument === 'violin' && item.inParentBow) {
+              // Already sounding within the parent single-bow violin phrase
+            } else if (this.instrument === 'violin' && item.bowPhraseNotes?.length) {
+              const points = [
+                { hz, offsetSec: 0 },
+                ...item.bowPhraseNotes.map((pn) => ({
+                  hz: this.resolveSwaraHz(pn.event),
+                  offsetSec: pn.beatOffset * secPerBeat,
+                })),
+              ];
+              const bowDurSec = (item.bowTotalBeats || item.sustainTotalBeats || item.durBeats) * secPerBeat;
+              const playDur = bowDurSec > 0.14 ? bowDurSec - 0.02 : bowDurSec * 0.94;
+              this.triggerViolinBowPhrase(points, t, playDur);
+            } else {
+              const soundDurSec = (item.sustainTotalBeats || item.durBeats) * secPerBeat;
+              const playDur = soundDurSec > 0.14 ? soundDurSec - 0.02 : soundDurSec * 0.94;
+              this.triggerSwara(hz, t, playDur);
+            }
           }
         }
 

@@ -1,4 +1,4 @@
-import { SCRIPTS } from './carnatic-data.js';
+import { SCRIPTS, TALAS } from './carnatic-data.js';
 import { transliterateSahityaText } from './indic-transliterator.js';
 
 const DOT_ABOVE = '\u0307';
@@ -89,10 +89,10 @@ export function parseSwaraToken(rawToken, options = {}) {
     };
   }
 
-  // Multi-character Roman aliases like sa, ri, ga, ma, pa, da, ni
+  // Multi-character Roman deergha swaras: adding 'a' or 'i' (e.g., sa, ri, ga, ma, pa, da/dha, ni) = 2 beats
   const lower = clean.toLowerCase();
-  if (['sa', 'ri', 're', 'ga', 'ma', 'pa', 'da', 'dha', 'ni'].includes(lower)) {
-    const base = SCRIPTS.roman.aliases[lower];
+  if (['sa', 'si', 'ra', 'ri', 're', 'ga', 'gi', 'ma', 'mi', 'pa', 'pi', 'da', 'dha', 'di', 'na', 'ni'].includes(lower)) {
+    const base = lower[0].toUpperCase();
     const isAllCaps = clean === clean.toUpperCase() && clean !== clean.toLowerCase();
     let octave = 0;
     if (hasDotBelow) octave = -1;
@@ -102,6 +102,7 @@ export function parseSwaraToken(rawToken, options = {}) {
       base,
       swarasthana: null,
       octave,
+      deergha: true,
       raw: rawToken,
     };
   }
@@ -117,11 +118,19 @@ export function parseSwaraToken(rawToken, options = {}) {
       let octave = 0;
       if (hasDotBelow) octave = -1;
       else if (hasDotAbove) octave = 1;
+      const indicDeerghaSet = new Set([
+        'सा', 'री', 'रे', 'गा', 'मा', 'पा', 'धा', 'दा', 'नी',
+        'సా', 'రీ', 'గా', 'మా', 'పా', 'దా', 'ధా', 'నీ',
+        'ஸா', 'சா', 'ரீ', 'கா', 'மா', 'பா', 'தா', 'நீ',
+        'ಸಾ', 'ರೀ', 'ಗಾ', 'ಮಾ', 'ಪಾ', 'ದಾ', 'ಧಾ', 'ನೀ',
+        'സാ', 'രീ', 'ഗാ', 'മാ', 'പാ', 'ധാ', 'ദാ', 'നീ',
+      ]);
       return {
         type: 'swara',
         base: hit.base,
         swarasthana: variant ? `${hit.base}${variant}` : null,
         octave,
+        deergha: indicDeerghaSet.has(stem),
         raw: rawToken,
       };
     }
@@ -281,9 +290,23 @@ export function tokenizeSwaraLine(line, options = {}) {
   }
 
   // Count how many tokens each group expands to so we detect multi-note word clusters
+  const emitSwaraWithDeergha = (out, parsed, baseDur, groupedFlag, nextPartIsAttachedComma) => {
+    out.push({ ...parsed, duration: baseDur, ...(groupedFlag ? { grouped: true } : {}) });
+    if (parsed.deergha) {
+      // ga -> g , (2 beats). If attached comma (ga,) -> g , , , (4 beats!)
+      const extraSustains = nextPartIsAttachedComma ? 3 : 1;
+      for (let s = 0; s < extraSustains; s++) {
+        out.push({ type: 'sustain', duration: baseDur, raw: ',', ...(groupedFlag ? { grouped: true } : {}) });
+      }
+      return nextPartIsAttachedComma;
+    }
+    return false;
+  };
+
   const expandGroup = (parts) => {
     const out = [];
-    for (const part of parts) {
+    for (let pIdx = 0; pIdx < parts.length; pIdx++) {
+      const part = parts[pIdx];
       if (part === ',') {
         out.push({ type: 'sustain', duration: 1, raw: ',' });
       } else if (part === ';') {
@@ -293,33 +316,53 @@ export function tokenizeSwaraLine(line, options = {}) {
         const subTokens = inner.includes(' ')
           ? inner.split(/\s+/).filter(Boolean)
           : splitClusteredSwaras(inner, options);
-        const count = Math.max(1, subTokens.length);
-        const subDur = 1 / count;
-        for (const st of subTokens) {
-          if (st === ',') {
-            out.push({ type: 'sustain', duration: subDur, raw: ',' });
-          } else if (st === ';') {
-            out.push({ type: 'sustain', duration: subDur, raw: ';' });
+        // Count total beat units inside group (deergha = 2 units)
+        let unitCount = 0;
+        const parsedSubs = subTokens.map((st) => {
+          if (st === ',' || st === ';') {
+            unitCount += 1;
+            return { kind: 'sustain', raw: st };
+          }
+          const parsed = parseSwaraToken(st, options);
+          if (parsed) {
+            unitCount += parsed.deergha ? 2 : 1;
+            return { kind: 'swara', parsed };
+          }
+          return null;
+        }).filter(Boolean);
+        const subDur = 1 / Math.max(1, unitCount);
+        for (const item of parsedSubs) {
+          if (item.kind === 'sustain') {
+            out.push({ type: 'sustain', duration: subDur, raw: item.raw, grouped: true });
           } else {
-            const parsed = parseSwaraToken(st, options);
-            if (parsed) out.push({ ...parsed, duration: subDur, grouped: true });
+            emitSwaraWithDeergha(out, item.parsed, subDur, true, false);
           }
         }
       } else {
         const parsed = parseSwaraToken(part, options);
         if (parsed) {
-          out.push({ ...parsed, duration: 1 });
+          const attachedComma = parts[pIdx + 1] === ',';
+          const consumed = emitSwaraWithDeergha(out, parsed, 1, false, attachedComma);
+          if (consumed) pIdx++;
         } else if (part === '-') {
           out.push({ type: 'sustain', duration: 1, raw: '-' });
         } else {
           const cluster = splitClusteredSwaras(part, options);
           if (cluster.length > 0 && cluster.every((c) => parseSwaraToken(c, options) || c === ',' || c === ';')) {
-            for (const c of cluster) {
+            for (let cIdx = 0; cIdx < cluster.length; cIdx++) {
+              const c = cluster[cIdx];
               if (c === ',') out.push({ type: 'sustain', duration: 1, raw: ',' });
               else if (c === ';') out.push({ type: 'sustain', duration: 2, raw: ';' });
               else {
                 const p = parseSwaraToken(c, options);
-                if (p) out.push({ ...p, duration: 1 });
+                if (p) {
+                  const attachedComma = (cIdx === cluster.length - 1 && parts[pIdx + 1] === ',') || cluster[cIdx + 1] === ',';
+                  const consumedClusterComma = p.deergha && cluster[cIdx + 1] === ',';
+                  const consumedPartComma = p.deergha && cIdx === cluster.length - 1 && parts[pIdx + 1] === ',';
+                  emitSwaraWithDeergha(out, p, 1, false, attachedComma);
+                  if (consumedClusterComma) cIdx++;
+                  if (consumedPartComma) pIdx++;
+                }
               }
             }
           }
@@ -370,12 +413,12 @@ export function tokenizeSwaraLine(line, options = {}) {
 function splitClusteredSwaras(str, options) {
   const result = [];
   // Match:
-  // 1. Leading-dot Roman (.s, .R2)
-  // 2. Roman with optional trailing octave mark (s, S, s', p., Ṡ)
+  // 1. Leading-dot Roman, optional deergha 'a'/'i'/'e' (e.g. .s, .ga, .dha, .R2)
+  // 2. Roman with optional deergha vowel and trailing octave mark (e.g. s, ga, ri, S, GA, s', p., Ṡ)
   // 3. Leading-dot Indic (.స, .రి)
-  // 4. Indic consonant + optional combining dot/vowel matra + optional trailing octave mark (స̇, రి̇, ర̇ి, ద̣, స', స.)
+  // 4. Indic consonant + optional combining dot/vowel matra + optional trailing octave mark (స̇, రి̇, ర̇ి, ద̣, స', స., సా)
   // 5. Sustain markers (, ;)
-  const safeRegex = /\.[A-Za-z][123]?|[A-Za-z][123]?[\u0307\u0323'.˙*^_]?|\.[\u0900-\u0D7F][\u0307\u0323]?[\u093E-\u094D\u0BBE-\u0BCD\u0C3E-\u0C4D\u0CBE-\u0CCD\u0D3E-\u0D4D]?[123]?|[\u0900-\u0D7F][\u0307\u0323]?[\u093E-\u094D\u0BBE-\u0BCD\u0C3E-\u0C4D\u0CBE-\u0CCD\u0D3E-\u0D4D]?[123]?[\u0307\u0323'.˙*^_]?|,|;/g;
+  const safeRegex = /\.[A-Za-z](?:[hH]?[aAiIeE])?[123]?|[A-Za-z](?:[hH]?[aAiIeE])?[123]?[\u0307\u0323'.˙*^_]?|\.[\u0900-\u0D7F][\u0307\u0323]?[\u093E-\u094D\u0BBE-\u0BCD\u0C3E-\u0C4D\u0CBE-\u0CCD\u0D3E-\u0D4D]?[123]?|[\u0900-\u0D7F][\u0307\u0323]?[\u093E-\u094D\u0BBE-\u0BCD\u0C3E-\u0C4D\u0CBE-\u0CCD\u0D3E-\u0D4D]?[123]?[\u0307\u0323'.˙*^_]?|,|;/g;
   let m;
   while ((m = safeRegex.exec(str)) !== null) {
     if (m[0]) result.push(m[0]);
@@ -385,10 +428,11 @@ function splitClusteredSwaras(str, options) {
 
 /**
  * Tokenize a Sahitya (lyric) line into beat-aligned syllable objects:
- *   { text: string, wordEnd: boolean }
+ *   { text: string, wordEnd: boolean, continued: boolean }
  * Supports:
- *   - Hyphen/comma/tilde-joined syllables within one word separated by spaces:
- *     e.g. "Nin,nu, ko,ri," or "Nin-nu-, ko-ri-," or "lam-bo da-ra"
+ *   - Hyphen/comma/period/tilde-joined syllables within one word separated by spaces:
+ *     e.g. "Nin,nu, ko,ri," or "Nin.nu. ko.ri." or "lam-bo da-ra"
+ *   - Comma (,) and period (.) both mean continuation of the previous note/syllable.
  *   - Double-space separated word groups: e.g. "Nin - nu -   ko - ri -"
  */
 export function tokenizeSahityaLine(line) {
@@ -425,27 +469,25 @@ export function tokenizeSahityaLine(line) {
       rawWord = rawWord.slice(0, -1);
     }
 
-    // Check if this word uses internal syllable markers (-, ,, ~, _)
-    if (/[-,~_]/.test(rawWord) && rawWord.length > 1) {
-      const subParts = rawWord.split(/(-|,|~|_)/).filter((s) => s !== '');
+    // Check if this word uses internal syllable/continuation markers (-, ,, ., ~, _)
+    if (/[-,.~_]/.test(rawWord) && rawWord.length > 1) {
+      const subParts = rawWord.split(/(-|,|\.|~|_)/).filter((s) => s !== '');
       const wordSlots = [];
       for (let sIdx = 0; sIdx < subParts.length; sIdx++) {
         const sub = subParts[sIdx];
-        if (sub === ',') {
-          wordSlots.push({ text: '', wordEnd: false });
-        } else if (sub === '~' || sub === '_') {
-          wordSlots.push({ text: '', wordEnd: false });
+        if (sub === ',' || sub === '.' || sub === '~' || sub === '_') {
+          wordSlots.push({ text: '', continued: true, wordEnd: false });
         } else if (sub === '-') {
           // '-' between two syllables (e.g. "lam-bo") is a joiner, not a beat;
-          // '-' at the end (e.g. "Nin-") or consecutive "--" is an extension beat!
+          // '-' at the end (e.g. "Nin-") or consecutive "--" is a continuation beat!
           const prev = subParts[sIdx - 1];
           const next = subParts[sIdx + 1];
-          const isBetweenText = prev && !/^[-,~_]$/.test(prev) && next && !/^[-,~_]$/.test(next);
+          const isBetweenText = prev && !/^[-,.~_]$/.test(prev) && next && !/^[-,.~_]$/.test(next);
           if (!isBetweenText) {
-            wordSlots.push({ text: '', wordEnd: false });
+            wordSlots.push({ text: '', continued: true, wordEnd: false });
           }
         } else {
-          wordSlots.push({ text: sub, wordEnd: false });
+          wordSlots.push({ text: sub, continued: false, wordEnd: false });
         }
       }
       if (wordSlots.length && hasFollowingWord && !continuesAcrossBar) {
@@ -453,9 +495,10 @@ export function tokenizeSahityaLine(line) {
       }
       syllables.push(...wordSlots);
     } else {
-      const text = rawWord === '-' || rawWord === ',' || rawWord === '~' || rawWord === '_' ? '' : rawWord;
+      const isCont = rawWord === '-' || rawWord === ',' || rawWord === '.' || rawWord === '~' || rawWord === '_';
       syllables.push({
-        text,
+        text: isCont ? '' : rawWord,
+        continued: isCont,
         wordEnd: wideSpaceAfter && !continuesAcrossBar,
       });
     }
@@ -596,33 +639,97 @@ export function parseCompositionText(text, options = {}) {
 
 /**
  * Pair swaras with their aligned sahitya syllables for rendering & playback.
- * Preserves word-space gaps from BOTH the swara line and the sahitya line.
+ * Preserves word-space gaps from BOTH the swara line and the sahitya line,
+ * and automatically adjusts Sahitya word groups to Swara spaces when both have matching word boundaries.
  */
 export function alignSwaraAndSahitya(lineObj) {
   const { swaras = [], sahitya = [] } = lineObj;
   const aligned = [];
-  let sylIdx = 0;
 
+  // Split swaras into space-separated phrase groups and sahitya into wordEnd-separated groups
+  const hasSwaraSpaces = swaras.some((s) => s.type === 'space');
+  const sahGroups = [];
+  let curSah = [];
+  for (const s of sahitya) {
+    curSah.push(s);
+    if (typeof s === 'object' && s?.wordEnd) {
+      sahGroups.push(curSah);
+      curSah = [];
+    }
+  }
+  if (curSah.length) sahGroups.push(curSah);
+
+  const swaGroups = [];
+  let curSwa = [];
+  for (const item of swaras) {
+    if (item.type === 'space') {
+      if (curSwa.length) swaGroups.push(curSwa);
+      curSwa = [];
+    } else {
+      curSwa.push(item);
+    }
+  }
+  if (curSwa.length) swaGroups.push(curSwa);
+
+  // Auto-adjust Sahitya groups to Swara spaces when Swara has spaces and Sahitya has matching word groups
+  if (hasSwaraSpaces && sahGroups.length > 1 && sahGroups.length === swaGroups.length) {
+    for (let gIdx = 0; gIdx < swaGroups.length; gIdx++) {
+      const swGroup = swaGroups[gIdx];
+      const saGroup = sahGroups[gIdx];
+      const swSlots = swGroup.filter((x) => x.type !== 'bar');
+      const soundingCount = swSlots.filter((x) => x.type === 'swara').length;
+      const preferSounding = saGroup.length < swSlots.length && saGroup.length <= soundingCount;
+
+      let k = 0;
+      let nonBarSeen = 0;
+      for (const item of swGroup) {
+        if (item.type === 'bar') {
+          aligned.push({ ...item, syllable: '', continued: false });
+          continue;
+        }
+        nonBarSeen++;
+        let sylObj = null;
+        if (preferSounding) {
+          if (item.type === 'swara' && k < saGroup.length) {
+            sylObj = saGroup[k++];
+          }
+        } else if (k < saGroup.length) {
+          sylObj = saGroup[k++];
+        }
+
+        const syllable = sylObj ? (typeof sylObj === 'string' ? (sylObj === '-' || sylObj === '.' || sylObj === ',' ? '' : sylObj) : (sylObj.text || '')) : '';
+        const continued = sylObj ? Boolean(sylObj.continued || syllable === '') : true;
+        const isLastSlot = nonBarSeen === swSlots.length;
+        const wordEnd = isLastSlot && gIdx < swaGroups.length - 1;
+        aligned.push({ ...item, syllable, continued, wordEnd });
+      }
+      if (gIdx < swaGroups.length - 1) {
+        aligned.push({ type: 'space', syllable: '', continued: false });
+      }
+    }
+    return aligned;
+  }
+
+  // Standard linear alignment (still preserving word spaces & continuations)
+  let sylIdx = 0;
   for (let i = 0; i < swaras.length; i++) {
     const item = swaras[i];
     if (item.type === 'bar' || item.type === 'space') {
-      // Avoid duplicate adjacent spaces
       if (item.type === 'space' && aligned.length && (aligned[aligned.length - 1].type === 'space' || aligned[aligned.length - 1].type === 'bar')) {
         continue;
       }
-      aligned.push({ ...item, syllable: '' });
+      aligned.push({ ...item, syllable: '', continued: false });
     } else {
       const sylObj = sahitya[sylIdx];
       sylIdx++;
-      const syllable = typeof sylObj === 'string' ? (sylObj === '-' ? '' : sylObj) : (sylObj?.text || '');
+      const syllable = typeof sylObj === 'string' ? (sylObj === '-' || sylObj === '.' || sylObj === ',' ? '' : sylObj) : (sylObj?.text || '');
+      const continued = typeof sylObj === 'object' ? Boolean(sylObj?.continued) : (sylObj === '-' || sylObj === '.' || sylObj === ',');
       const wordEnd = typeof sylObj === 'object' && Boolean(sylObj?.wordEnd);
-      aligned.push({ ...item, syllable, wordEnd });
+      aligned.push({ ...item, syllable, continued, wordEnd });
 
-      // Insert a visual word-space gap in BOTH swara & sahitya when Sahitya has a word boundary
-      // (unless the next swara item is already a bar or space)
       const nextItem = swaras[i + 1];
       if (wordEnd && nextItem && nextItem.type !== 'bar' && nextItem.type !== 'space') {
-        aligned.push({ type: 'space', syllable: '' });
+        aligned.push({ type: 'space', syllable: '', continued: false });
       }
     }
   }
@@ -636,15 +743,108 @@ export function alignSwaraAndSahitya(lineObj) {
         type: 'lyric_only',
         duration: 1,
         syllable: word,
+        continued: false,
         wordEnd,
       });
       if (wordEnd) {
-        aligned.push({ type: 'space', syllable: '' });
+        aligned.push({ type: 'space', syllable: '', continued: false });
       }
     }
   }
 
   return aligned;
+}
+
+/**
+ * Generate a blank Swara + Sahitya Tala template based on the selected Tala and Taala Kaala (notes per beat).
+ */
+export function generateBlankTalaTemplate({
+  talaId = 'adi',
+  kaala = 1,
+  avartanams = 1,
+  sectionName = '',
+} = {}) {
+  const tala = TALAS[talaId] || TALAS.adi;
+  const subBeats = Math.max(1, Math.min(8, Number(kaala) || 1));
+  const count = Math.max(1, Math.min(8, Number(avartanams) || 1));
+
+  const swaraUnit = subBeats === 1 ? ',' : `(${','.repeat(subBeats)})`;
+  const sahityaUnit = Array.from({ length: subBeats }, () => '-').join(' ');
+
+  const swaraAngas = tala.angas.map((a) => Array.from({ length: a.count }, () => swaraUnit).join(' '));
+  const sahityaAngas = tala.angas.map((a) => Array.from({ length: a.count }, () => sahityaUnit).join(' '));
+
+  const swaraLine = `Swara:   ${swaraAngas.join(' | ')}`;
+  const sahityaLine = `Sahitya: ${sahityaAngas.join(' | ')}`;
+
+  const lines = [];
+  if (sectionName) {
+    lines.push(`# ${sectionName}`);
+  }
+  for (let i = 0; i < count; i++) {
+    lines.push(swaraLine);
+    lines.push(sahityaLine);
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Reformat Sahitya lines in composition text so Sahitya words align cleanly to Swara spaces.
+ */
+export function autoAlignSahityaToSwaraText(text, options = {}) {
+  const rawLines = (text || '').split(/\r?\n/);
+  const out = [];
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const line = rawLines[i];
+    const trimmed = line.trim();
+    if (!trimmed) {
+      out.push(line);
+      continue;
+    }
+
+    const nextTrimmed = (rawLines[i + 1] || '').trim();
+    const isSwara = isLikelySwaraLine(trimmed, options);
+    const nextIsSahitya =
+      nextTrimmed &&
+      !detectSectionHeading(nextTrimmed) &&
+      !isLikelySwaraLine(nextTrimmed, options);
+
+    if (isSwara && nextIsSahitya) {
+      const swaras = tokenizeSwaraLine(trimmed, options);
+      const sahitya = tokenizeSahityaLine(nextTrimmed);
+      const aligned = alignSwaraAndSahitya({ swaras, sahitya });
+
+      const sahParts = [];
+      let curWord = [];
+      const flushCur = () => {
+        if (curWord.length) {
+          sahParts.push(curWord.join(','));
+          curWord = [];
+        }
+      };
+      for (const cell of aligned) {
+        if (cell.type === 'bar') {
+          flushCur();
+          sahParts.push(cell.symbol);
+        } else if (cell.type === 'space') {
+          flushCur();
+          sahParts.push(' ');
+        } else {
+          curWord.push(cell.syllable || '');
+          if (cell.wordEnd) flushCur();
+        }
+      }
+      flushCur();
+
+      out.push(line);
+      out.push(`Sahitya: ${sahParts.join(' ').replace(/\s{2,}/g, ' ')}`);
+      i++;
+    } else {
+      out.push(line);
+    }
+  }
+  return out.join('\n');
 }
 
 /**
@@ -731,75 +931,4 @@ export function transliterateCompositionText(text, targetScript, options = {}) {
   }
 
   return out.join('\n');
-}
-
-/**
- * Clean raw OCR output from scanned Carnatic books and convert to structured notation text.
- */
-export function parseScannedCarnaticText(rawOcrText, options = {}) {
-  const { capsMeansUpperOctave = true } = options;
-  const rawLines = (rawOcrText || '').split(/\r?\n/);
-  const cleanedLines = [];
-  let prevWasSwara = false;
-
-  for (let line of rawLines) {
-    line = line.trim();
-    if (!line) continue;
-
-    // Normalize common OCR bar artifacts (e.g. ' I ' or ' l ' or ' ! ' surrounded by spaces)
-    let normalized = line
-      .replace(/\s+[Il!]\s+/g, ' | ')
-      .replace(/\|\s*\|/g, '||')
-      .replace(/[—–]/g, '-');
-
-    const heading = detectSectionHeading(normalized);
-    if (heading) {
-      cleanedLines.push(`# ${heading.title}`);
-      prevWasSwara = false;
-      continue;
-    }
-
-    const explicitSwara = /^(?:swara|swaras|svara|स्वर|స్వరం|ஸ்வரம்|ಸ್ವರ|സ്വരം)\s*[:\-–]/i.test(normalized);
-    const explicitSahitya = /^(?:sahitya|sahityam|lyric|lyrics|साहित्य|సాహిత్యం|ஸாஹித்யம்|சாகித்யம்|ಸಾಹಿತ್ಯ|സാഹിത്യം)\s*[:\-–]/i.test(normalized);
-
-    // Check if OCR produced a swara-heavy line
-    const testTokens = normalized
-      .replace(/^(?:swara|swaras|svara|sahitya|sahityam|lyrics?)\s*[:\-–]\s*/i, '')
-      .replace(/[|()[\]]/g, ' ')
-      .split(/\s+/)
-      .filter(Boolean);
-
-    let swaraCount = 0;
-    let multiLetterRomanCount = 0;
-    for (const t of testTokens) {
-      const candidate = t === '5' ? 'S' : t;
-      if (parseSwaraToken(candidate, { capsMeansUpperOctave }) || t === ',' || t === ';') {
-        swaraCount++;
-        if (/^(?:sa|ri|re|ga|ma|pa|da|dha|ni)$/i.test(t)) {
-          multiLetterRomanCount++;
-        }
-      }
-    }
-
-    const looksLikeSwara =
-      explicitSwara ||
-      (!explicitSahitya &&
-        testTokens.length > 0 &&
-        swaraCount / testTokens.length >= 0.55 &&
-        !(prevWasSwara && multiLetterRomanCount >= Math.ceil(testTokens.length * 0.5)));
-
-    if (looksLikeSwara) {
-      const fixed = normalized
-        .replace(/(^|\s)5(\s|$)/g, '$1S$2')
-        .replace(/^(?:swara|swaras|svara)\s*[:\-]?\s*/i, '');
-      cleanedLines.push(`Swara:   ${fixed}`);
-      prevWasSwara = true;
-    } else {
-      const fixedSahitya = normalized.replace(/^(?:sahitya|sahityam|lyrics?)\s*[:\-]?\s*/i, '');
-      cleanedLines.push(`Sahitya: ${fixedSahitya}`);
-      prevWasSwara = false;
-    }
-  }
-
-  return cleanedLines.join('\n');
 }

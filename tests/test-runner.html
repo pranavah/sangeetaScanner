@@ -21,9 +21,10 @@
       tokenizeSwaraLine,
       parseCompositionText,
       alignSwaraAndSahitya,
+      autoAlignSahityaToSwaraText,
       extractSahityaWords,
+      generateBlankTalaTemplate,
       transliterateCompositionText,
-      parseScannedCarnaticText,
     } from '../js/notation-parser.js';
     import {
       createDefaultPerformanceConfig,
@@ -128,10 +129,6 @@
     const saraliPlan = buildPerformancePlan(saraliSections, saraliCfg);
     assert(saraliPlan.some((s) => s.speedMultiplier === 4), 'Sarali Varisai Trikala includes 4x speed');
 
-    // 6. OCR post-processing cleanup
-    const ocrOut = parseScannedCarnaticText('Pallavi\ns r g m I p d n S\nSa ri ga ma I pa dha ni Sa');
-    assert(ocrOut.includes('# Pallavi') && ocrOut.includes('Swara:') && ocrOut.includes('Sahitya:'), 'OCR cleanup structures section, Swara, and Sahitya');
-
     // 7. One-beat & multi-beat sustain audio duration merging
     const sustainSecs = parseCompositionText('# Pallavi\nSwara: s , | p , , , | S ;');
     const sustainCfg = createDefaultPerformanceConfig('geetham', sustainSecs);
@@ -192,6 +189,43 @@
       Object.values(r.map).every((sw) => Object.prototype.hasOwnProperty.call(SWARASTHANA_SEMITONES, sw))
     );
     assert(allMapsValid, 'Every Melakarta and Janya raga has valid swarasthana mappings');
+
+    // 12. Deergha swaras, Sahitya period/comma continuation, Violin single-bow, Auto-align & Blank Tala templates
+    const gaToks = tokenizeSwaraLine('ga');
+    assertEq(gaToks.map((t) => t.type), ['swara', 'sustain'], 'Deergha "ga" expands to g , (2 beats)');
+    const gaCommaToks = tokenizeSwaraLine('ga,');
+    assertEq(gaCommaToks.map((t) => t.type), ['swara', 'sustain', 'sustain', 'sustain'], 'Deergha "ga," expands to g , , , (4 beats)');
+    const riToks = tokenizeSwaraLine('ri ri,');
+    assertEq(riToks.filter((t) => t.type !== 'space').map((t) => t.type), ['swara', 'sustain', 'swara', 'sustain', 'sustain', 'sustain'], 'Deergha "ri" (2 beats) and "ri," (4 beats)');
+    const upperGa = tokenizeSwaraLine('GA');
+    assertEq(upperGa[0].octave, 1, 'Uppercase "GA" is upper octave deergha');
+    assertEq(upperGa.length, 2, 'Uppercase "GA" expands to 2 beats');
+    const telDeergha = tokenizeSwaraLine('గా గా,');
+    assertEq(telDeergha.filter((t) => t.type !== 'space').length, 6, 'Telugu deergha "గా" (2) and "గా," (4) expand cleanly');
+
+    // Violin single-bow across Sahitya period (.) and comma (,)
+    const bowSecs = parseCompositionText('# Pallavi\nSwara: p d S r\nSahitya: Va . , ta');
+    const bowAligned = alignSwaraAndSahitya(bowSecs[0].lines[0]);
+    assertEq(bowAligned.map((c) => Boolean(c.continued)), [false, true, true, false], 'Sahitya period (.) and comma (,) mark continuation slots');
+    const bowPlan = buildPerformancePlan(bowSecs, createDefaultPerformanceConfig('geetham', bowSecs));
+    const bowAudio = new CarnaticAudioEngine();
+    bowAudio.loadPlan(bowPlan);
+    assertEq(bowAudio.flatQueue[0].bowPhraseNotes.length, 2, 'Violin groups p->d->S under "Va . ," into a single bow (1 parent + 2 continued notes)');
+    assertEq(bowAudio.flatQueue[0].bowTotalBeats, 3, 'Violin single bow spans 3 beats before next syllable "ta"');
+    assertEq(bowAudio.flatQueue[1].inParentBow, true, 'Continued swara d plays inside parent single bow');
+
+    // Auto-adjust Sahitya to Swara spaces
+    const autoSecs = parseCompositionText('# Pallavi\nSwara: ggr, ssrr\nSahitya: Nin-nu ko-ri');
+    const autoAligned = alignSwaraAndSahitya(autoSecs[0].lines[0]);
+    assertEq(autoAligned.filter((c) => c.type !== 'space').map((c) => c.syllable), ['Nin', 'nu', '', '', 'ko', 'ri', '', ''], 'Sahitya auto-adjusts to Swara spaces');
+    const autoText = autoAlignSahityaToSwaraText('Swara: ggr, ssrr\nSahitya: Nin-nu ko-ri');
+    assert(autoText.includes('Sahitya: Nin,nu,, ko,ri,,'), `autoAlignSahityaToSwaraText formats padded Sahitya (${autoText})`);
+
+    // Blank Tala & Taala Kaala templates
+    const blankAdi1 = generateBlankTalaTemplate({ talaId: 'adi', kaala: 1, sectionName: 'Pallavi' });
+    assert(blankAdi1.includes('# Pallavi') && blankAdi1.includes(', , , , | , , | , ,') && blankAdi1.includes('- - - - | - - | - -'), 'Adi 1st Kaalam blank template matches 4|2|2 angas');
+    const blankAdi2 = generateBlankTalaTemplate({ talaId: 'adi', kaala: 2 });
+    assert(blankAdi2.includes('(,,) (,,) (,,) (,,) | (,,) (,,) | (,,) (,,)'), 'Adi 2nd Kaalam blank template groups 2/beat');
 
     const summary = `Total: ${passed + failed} | Passed: ${passed} | Failed: ${failed}`;
     const el = document.getElementById('results');

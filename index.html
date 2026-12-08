@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#b45309" />
-  <title>Sangīta Scanner — Carnatic Music OCR, Multi-Script Editor &amp; Player</title>
+  <title>Sangīta Studio — Carnatic Music Multi-Script Editor &amp; Player</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,8 +18,8 @@
       <div class="brand">
         <span class="brand-emblem" aria-hidden="true">स</span>
         <div>
-          <h1>Sangīta Scanner</h1>
-          <p class="brand-sub">Carnatic Book OCR · Multi-Script Editor · Varnam &amp; Varisai Player</p>
+          <h1>Sangīta Studio</h1>
+          <p class="brand-sub">Multi-Script Editor · 72 Melakarta &amp; Janya Ragas · Varnam &amp; Varisai Player</p>
         </div>
       </div>
 
@@ -40,9 +40,6 @@
       </button>
       <button class="tab-btn" data-tab="editor" role="tab" aria-selected="false">
         <span>✍️</span> Edit &amp; Scripts
-      </button>
-      <button class="tab-btn" data-tab="scan" role="tab" aria-selected="false">
-        <span>📷</span> Camera &amp; Book Scan
       </button>
     </nav>
 
@@ -177,12 +174,61 @@
 
             <!-- Rule Banner -->
             <div class="convention-banner">
-              <strong>Roman &amp; Word-Link Rule:</strong>
-              <span><code>s r g m p d n</code> = Middle Octave</span> ·
-              <span><code>S R G M P D N</code> (CAPS) = Higher Octave (<code>Ṡ Ṙ Ġ…</code>)</span> ·
-              <span><code>.s .r .g</code> or <code>s.</code> = Lower Octave (<code>Ṣ Ṛ G̣…</code>)</span> ·
-              <span><code>,</code> = 1-beat sustain · <code>;</code> = 2-beat sustain</span> ·
-              <span><strong>Word Spaces:</strong> group swaras (<code>ggr, ssrr</code>) or use double-space <code>&nbsp;&nbsp;</code>, and join word syllables with <code>,</code>/<code>-</code> (<code>Nin,nu, ko,ri,</code>) so spaces link words across Swara &amp; Sahitya!</span>
+              <strong>Typing &amp; Deergha Rules:</strong>
+              <span><code>s r g m p d n</code> = Middle · <code>S R G M P D N</code> = Higher (<code>Ṡ</code>) · <code>.s</code>/<code>s.</code> = Lower (<code>Ṣ</code>)</span> ·
+              <span><strong>Deergha (2 beats):</strong> add <code>a</code> or <code>i</code> (<code>ga</code> = <code>g ,</code>, <code>ri</code> = <code>r ,</code>; <code>ga,</code> = <code>g , , ,</code>, <code>ri,</code> = <code>r , , ,</code>)</span> ·
+              <span><strong>Sahitya Continuation:</strong> <code>,</code> or <code>.</code> continues the previous syllable (Violin plays multiple swaras in a single bow!)</span>
+            </div>
+
+            <!-- Taala Kaala Blank Template & Quick-Fill Beat Grid -->
+            <div class="tala-template-card">
+              <div class="tala-template-controls">
+                <label>
+                  <span>Taala</span>
+                  <select id="editorTalaSelect"></select>
+                </label>
+                <label>
+                  <span>Taala Kaala</span>
+                  <select id="editorKaalaSelect">
+                    <option value="1">1st Kaalam (1/beat)</option>
+                    <option value="2">2nd Kaalam (2/beat)</option>
+                    <option value="3">Tishra (3/beat)</option>
+                    <option value="4">3rd Kaalam (4/beat)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Avartanams</span>
+                  <select id="editorAvartanamSelect">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Section</span>
+                  <select id="editorSectionSelect">
+                    <option value="">(Swara/Sahitya Pair)</option>
+                    <option value="Pallavi">Pallavi</option>
+                    <option value="Anupallavi">Anupallavi</option>
+                    <option value="Muktayi Swaram">Muktayi Swaram</option>
+                    <option value="Charanam">Charanam</option>
+                    <option value="Ettugada Swaram 1">Ettugada Swaram 1</option>
+                    <option value="Chittaswaram">Chittaswaram</option>
+                  </select>
+                </label>
+                <button type="button" id="insertBlankTalaBtn" class="btn btn-sm btn-secondary">+ Blank Tala Format</button>
+                <button type="button" id="toggleBeatGridBtn" class="btn btn-sm btn-outline">Quick-Fill Beat Grid</button>
+                <button type="button" id="autoAlignSahityaBtn" class="btn btn-sm btn-outline" title="Adjust Sahitya word spacing to match spaces in Swara">Align Sahitya ↔ Swara Spaces</button>
+              </div>
+              <div id="quickBeatGridWrap" class="quick-beat-grid-wrap" hidden>
+                <div id="quickBeatGrid" class="quick-beat-grid"></div>
+                <div class="quick-beat-actions">
+                  <span class="help-text" style="margin:0;">Tab across beat cells to type Swara &amp; Sahitya, then insert into Editor:</span>
+                  <button type="button" id="insertBeatGridBtn" class="btn btn-xs btn-primary">Insert Grid into Editor</button>
+                  <button type="button" id="clearBeatGridBtn" class="btn btn-xs btn-ghost">Reset Blank</button>
+                </div>
+              </div>
             </div>
 
             <!-- Interactive Carnatic Virtual Swara Keyboard -->
@@ -220,7 +266,7 @@
             <div class="editor-footer-bar">
               <div class="translit-group">
                 <label>
-                  <span>Convert Swaras to Script:</span>
+                  <span>Convert Swaras &amp; Sahitya to Script:</span>
                   <select id="convertTargetScript">
                     <option value="roman">Roman (s / S / .s)</option>
                     <option value="devanagari">Devanagari (स रि ग म)</option>
@@ -246,114 +292,6 @@
             </div>
             <p class="help-text">Verify how your swaras (with octave dots <code>Ṡ</code> / <code>Ṣ</code>) align with sahitya before playing.</p>
             <div id="editorLivePreview" class="notation-sheet compact"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 3: CAMERA & BOOK SCAN ==================== -->
-      <section id="tab-scan" class="tab-panel" role="tabpanel">
-        <div class="scan-grid">
-          <!-- Left: Camera / Upload / Preprocess -->
-          <div class="card scan-capture-card">
-            <div class="card-header">
-              <h2>Scan Carnatic Book / Sheet</h2>
-              <span class="pill">Mobile &amp; Desktop Ready</span>
-            </div>
-
-            <div class="scan-controls-bar">
-              <button type="button" id="startCameraBtn" class="btn btn-primary">📷 Open Camera</button>
-              <button type="button" id="capturePhotoBtn" class="btn btn-secondary" disabled>📸 Capture Frame</button>
-              <button type="button" id="stopCameraBtn" class="btn btn-ghost" disabled>Stop Camera</button>
-              <label class="btn btn-outline file-upload-btn">
-                📁 Upload / Phone Camera Photo
-                <input type="file" id="imageUploadInput" accept="image/*" capture="environment" hidden />
-              </label>
-            </div>
-
-            <div class="sample-scan-bar">
-              <span>No physical book handy? Test scanner with a sample printed page:</span>
-              <button type="button" id="loadSampleBookVarnamBtn" class="btn btn-xs btn-ghost">Sample Varnam Page</button>
-              <button type="button" id="loadSampleBookKritiBtn" class="btn btn-xs btn-ghost">Sample Kirtanam Page</button>
-            </div>
-
-            <p id="cameraStatusMsg" class="camera-status-msg">Open your rear phone camera or upload a photo of any Carnatic music book (Sarali, Varnam, Kirtanam, Geetham).</p>
-
-            <!-- Live Camera Viewfinder -->
-            <div class="viewfinder-wrap" id="viewfinderWrap" hidden>
-              <video id="cameraVideo" playsinline muted autoplay></video>
-              <div class="viewfinder-guide">
-                <span>Align Swara &amp; Sahitya lines horizontally inside frame</span>
-              </div>
-            </div>
-
-            <!-- Processed Canvas Preview -->
-            <div class="canvas-preview-wrap">
-              <canvas id="scanCanvas"></canvas>
-              <div id="scanPlaceholder" class="scan-placeholder">
-                <span>📖</span>
-                <p>Captured or uploaded Carnatic music page will appear here for preprocessing &amp; OCR.</p>
-              </div>
-            </div>
-
-            <!-- Preprocessing Controls -->
-            <div class="preprocess-bar">
-              <button type="button" id="rotateScanBtn" class="btn btn-sm btn-ghost">↻ Rotate 90°</button>
-              <label class="toggle-chip">
-                <input type="checkbox" id="enhanceContrastCheck" checked />
-                <span>Auto Contrast</span>
-              </label>
-              <label class="slider-inline">
-                <span>Binarize Threshold: <strong id="thresholdVal">Off</strong></span>
-                <input type="range" id="thresholdSlider" min="0" max="220" step="5" value="0" />
-              </label>
-            </div>
-          </div>
-
-          <!-- Right: Multi-Script OCR & Parser -->
-          <div class="card scan-ocr-card">
-            <div class="card-header">
-              <h3>Extract Swaras &amp; Sahitya</h3>
-            </div>
-
-            <div class="form-row">
-              <label>
-                <span>Book Language / Script for OCR</span>
-                <select id="ocrLangSelect">
-                  <option value="eng">Roman / English (eng)</option>
-                  <option value="tel+eng">Telugu + Roman (tel+eng)</option>
-                  <option value="tam+eng">Tamil + Roman (tam+eng)</option>
-                  <option value="san+hin+eng">Sanskrit / Devanagari + Roman (san+hin+eng)</option>
-                  <option value="kan+eng">Kannada + Roman (kan+eng)</option>
-                  <option value="mal+eng">Malayalam + Roman (mal+eng)</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="form-row">
-              <label>
-                <span>Target Carnatic Form</span>
-                <select id="ocrFormSelect"></select>
-              </label>
-            </div>
-
-            <button type="button" id="runOcrBtn" class="btn btn-primary btn-block">🔍 Scan Text with OCR</button>
-
-            <div class="ocr-progress-wrap" id="ocrProgressWrap" hidden>
-              <div class="progress-bar"><div class="progress-fill" id="ocrProgressFill"></div></div>
-              <span id="ocrProgressText">Preparing OCR...</span>
-            </div>
-
-            <div class="form-row">
-              <label>
-                <span>Scanned &amp; Auto-Structured Notation (Editable)</span>
-                <textarea id="ocrResultTextarea" class="ocr-textarea" placeholder="OCR output will appear here, automatically split into # Sections, Swara:, and Sahitya: lines..."></textarea>
-              </label>
-            </div>
-
-            <div class="ocr-actions">
-              <button type="button" id="reparseOcrBtn" class="btn btn-outline btn-sm">Re-Format Swara/Sahitya</button>
-              <button type="button" id="sendOcrToEditorBtn" class="btn btn-secondary">Load into Editor &amp; Player →</button>
-            </div>
           </div>
         </div>
       </section>

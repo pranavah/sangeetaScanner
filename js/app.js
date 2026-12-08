@@ -10,18 +10,18 @@ import {
 } from './carnatic-data.js';
 import {
   alignSwaraAndSahitya,
+  autoAlignSahityaToSwaraText,
   extractSahityaWords,
   formatSwaraBaseDisplay,
   formatSwaraEditable,
+  generateBlankTalaTemplate,
   isLikelySwaraLine,
   parseCompositionText,
-  parseScannedCarnaticText,
   parseSwaraToken,
   transliterateCompositionText,
 } from './notation-parser.js';
 import { buildPerformancePlan, createDefaultPerformanceConfig } from './performance-engine.js';
 import { CarnaticAudioEngine } from './audio-engine.js';
-import { CameraOcrManager } from './camera-ocr.js';
 import { transliterateSahityaText } from './indic-transliterator.js';
 
 const STORAGE_KEY = 'sangeeta_scanner_library_v1';
@@ -29,7 +29,6 @@ const STORAGE_KEY = 'sangeeta_scanner_library_v1';
 class SangeetaApp {
   constructor() {
     this.audio = new CarnaticAudioEngine();
-    this.cameraOcr = new CameraOcrManager();
 
     this.library = this.loadLibrary();
     this.state = {
@@ -94,6 +93,17 @@ class SangeetaApp {
       editTitleInput: document.getElementById('editTitleInput'),
       editComposerInput: document.getElementById('editComposerInput'),
       editScriptSelect: document.getElementById('editScriptSelect'),
+      editorTalaSelect: document.getElementById('editorTalaSelect'),
+      editorKaalaSelect: document.getElementById('editorKaalaSelect'),
+      editorAvartanamSelect: document.getElementById('editorAvartanamSelect'),
+      editorSectionSelect: document.getElementById('editorSectionSelect'),
+      insertBlankTalaBtn: document.getElementById('insertBlankTalaBtn'),
+      toggleBeatGridBtn: document.getElementById('toggleBeatGridBtn'),
+      autoAlignSahityaBtn: document.getElementById('autoAlignSahityaBtn'),
+      quickBeatGridWrap: document.getElementById('quickBeatGridWrap'),
+      quickBeatGrid: document.getElementById('quickBeatGrid'),
+      insertBeatGridBtn: document.getElementById('insertBeatGridBtn'),
+      clearBeatGridBtn: document.getElementById('clearBeatGridBtn'),
       virtualSwaraKeypad: document.getElementById('virtualSwaraKeypad'),
       shiftLowerBtn: document.getElementById('shiftLowerBtn'),
       shiftMiddleBtn: document.getElementById('shiftMiddleBtn'),
@@ -104,32 +114,6 @@ class SangeetaApp {
       applyToPlayerBtn: document.getElementById('applyToPlayerBtn'),
       previewSectionCount: document.getElementById('previewSectionCount'),
       editorLivePreview: document.getElementById('editorLivePreview'),
-
-      // Scan view
-      startCameraBtn: document.getElementById('startCameraBtn'),
-      capturePhotoBtn: document.getElementById('capturePhotoBtn'),
-      stopCameraBtn: document.getElementById('stopCameraBtn'),
-      imageUploadInput: document.getElementById('imageUploadInput'),
-      loadSampleBookVarnamBtn: document.getElementById('loadSampleBookVarnamBtn'),
-      loadSampleBookKritiBtn: document.getElementById('loadSampleBookKritiBtn'),
-      cameraStatusMsg: document.getElementById('cameraStatusMsg'),
-      viewfinderWrap: document.getElementById('viewfinderWrap'),
-      cameraVideo: document.getElementById('cameraVideo'),
-      scanCanvas: document.getElementById('scanCanvas'),
-      scanPlaceholder: document.getElementById('scanPlaceholder'),
-      rotateScanBtn: document.getElementById('rotateScanBtn'),
-      enhanceContrastCheck: document.getElementById('enhanceContrastCheck'),
-      thresholdSlider: document.getElementById('thresholdSlider'),
-      thresholdVal: document.getElementById('thresholdVal'),
-      ocrLangSelect: document.getElementById('ocrLangSelect'),
-      ocrFormSelect: document.getElementById('ocrFormSelect'),
-      runOcrBtn: document.getElementById('runOcrBtn'),
-      ocrProgressWrap: document.getElementById('ocrProgressWrap'),
-      ocrProgressFill: document.getElementById('ocrProgressFill'),
-      ocrProgressText: document.getElementById('ocrProgressText'),
-      ocrResultTextarea: document.getElementById('ocrResultTextarea'),
-      reparseOcrBtn: document.getElementById('reparseOcrBtn'),
-      sendOcrToEditorBtn: document.getElementById('sendOcrToEditorBtn'),
 
       // Bottom transport
       playPauseBtn: document.getElementById('playPauseBtn'),
@@ -198,12 +182,8 @@ class SangeetaApp {
     this.populateSampleDropdown(this.state.pieceId);
 
     this.dom.formSelect.innerHTML = '';
-    this.dom.ocrFormSelect.innerHTML = '';
     for (const form of Object.values(MUSIC_FORMS)) {
-      const opt1 = new Option(form.name, form.id);
-      const opt2 = new Option(form.name, form.id);
-      this.dom.formSelect.add(opt1);
-      this.dom.ocrFormSelect.add(opt2);
+      this.dom.formSelect.add(new Option(form.name, form.id));
     }
 
     this.dom.ragaSelect.innerHTML = '';
@@ -223,8 +203,10 @@ class SangeetaApp {
     this.dom.ragaSelect.appendChild(janyaGroup);
 
     this.dom.talaSelect.innerHTML = '';
+    this.dom.editorTalaSelect.innerHTML = '';
     for (const tala of Object.values(TALAS)) {
       this.dom.talaSelect.add(new Option(tala.name, tala.id));
+      this.dom.editorTalaSelect.add(new Option(tala.name, tala.id));
     }
 
     this.dom.kattaiSelect.innerHTML = '';
@@ -261,9 +243,9 @@ class SangeetaApp {
 
     // Sync controls
     this.dom.formSelect.value = this.state.form;
-    this.dom.ocrFormSelect.value = this.state.form;
     this.dom.ragaSelect.value = this.state.raga;
     this.dom.talaSelect.value = this.state.tala;
+    this.dom.editorTalaSelect.value = this.state.tala;
     this.dom.tempoSlider.value = this.state.tempo;
     this.dom.tempoValue.textContent = this.state.tempo;
     this.dom.displayScriptSelect.value = this.state.displayScript;
@@ -279,6 +261,7 @@ class SangeetaApp {
 
     this.reparseAndBuildPlan(true);
     this.renderVirtualSwaraKeypad();
+    this.renderQuickBeatGrid();
   }
 
   reparseAndBuildPlan(resetConfig = false) {
@@ -376,7 +359,7 @@ class SangeetaApp {
   renderNotationSheet(container, scriptId, interactive = true) {
     container.innerHTML = '';
     if (!this.sections.length) {
-      container.innerHTML = '<p class="help-text">No swaras or sahitya detected yet. Add notation in the Editor or scan a Carnatic page.</p>';
+      container.innerHTML = '<p class="help-text">No swaras or sahitya detected yet. Add notation in the Editor or choose a composition from the Repertoire menu.</p>';
       return;
     }
 
@@ -420,6 +403,7 @@ class SangeetaApp {
           const cell = document.createElement('div');
           cell.className = 'note-cell';
           if (item.grouped) cell.classList.add('grouped');
+          if (item.continued && item.type === 'swara') cell.classList.add('bow-continued');
           cell.dataset.loc = `${sec.id}:${lineIdx}:${tokIdx}`;
 
           const swaraSpan = document.createElement('span');
@@ -703,6 +687,78 @@ class SangeetaApp {
     wrap.appendChild(symRow);
   }
 
+  renderQuickBeatGrid() {
+    if (!this.dom.quickBeatGrid) return;
+    const tala = TALAS[this.dom.editorTalaSelect.value || this.state.tala] || TALAS.adi;
+    const kaala = Math.max(1, Number(this.dom.editorKaalaSelect.value) || 1);
+    const grid = this.dom.quickBeatGrid;
+    grid.innerHTML = '';
+
+    let beatNum = 1;
+    tala.angas.forEach((anga, angaIdx) => {
+      const angaEl = document.createElement('div');
+      angaEl.className = 'beat-anga-group';
+      angaEl.dataset.angaIdx = angaIdx;
+
+      const lbl = document.createElement('div');
+      lbl.className = 'beat-anga-label';
+      lbl.textContent = `${anga.type} (${anga.symbol})`;
+      angaEl.appendChild(lbl);
+
+      for (let b = 0; b < anga.count; b++) {
+        const box = document.createElement('div');
+        box.className = 'beat-cell-box';
+        const swPlaceholder = kaala === 1 ? ',' : Array.from({ length: kaala }, () => ',').join(' ');
+        const saPlaceholder = Array.from({ length: kaala }, () => '-').join(' ');
+        box.innerHTML = `
+          <input type="text" class="sw-in" data-beat="${beatNum}" placeholder="${swPlaceholder}" aria-label="Beat ${beatNum} Swara" />
+          <input type="text" class="sah-in" data-beat="${beatNum}" placeholder="${saPlaceholder}" aria-label="Beat ${beatNum} Sahitya" />
+        `;
+        angaEl.appendChild(box);
+        beatNum++;
+      }
+
+      grid.appendChild(angaEl);
+    });
+  }
+
+  insertQuickBeatGridToEditor() {
+    const kaala = Math.max(1, Number(this.dom.editorKaalaSelect.value) || 1);
+    const sectionName = this.dom.editorSectionSelect.value;
+    const angaEls = Array.from(this.dom.quickBeatGrid.querySelectorAll('.beat-anga-group'));
+    const swAngas = [];
+    const saAngas = [];
+
+    for (const angaEl of angaEls) {
+      const swInputs = Array.from(angaEl.querySelectorAll('.sw-in'));
+      const saInputs = Array.from(angaEl.querySelectorAll('.sah-in'));
+
+      const swTokens = swInputs.map((inp) => {
+        const val = inp.value.trim() || (kaala === 1 ? ',' : ','.repeat(kaala));
+        if (kaala > 1 && !val.startsWith('(')) return `(${val})`;
+        return val;
+      });
+      const saTokens = saInputs.map((inp) => {
+        const val = inp.value.trim();
+        if (val) return val;
+        return Array.from({ length: kaala }, () => '-').join(' ');
+      });
+
+      swAngas.push(swTokens.join(' '));
+      saAngas.push(saTokens.join(' '));
+    }
+
+    const block = [
+      sectionName ? `# ${sectionName}` : null,
+      `Swara:   ${swAngas.join(' | ')}`,
+      `Sahitya: ${saAngas.join(' | ')}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    this.insertAtCursor(`\n${block}\n`);
+  }
+
   insertAtCursor(snippet) {
     const ta = this.dom.notationTextarea;
     const start = ta.selectionStart ?? ta.value.length;
@@ -803,6 +859,38 @@ class SangeetaApp {
       this.rebuildPlanOnly();
     });
 
+    // Editor Tala Kaala Blank Template & Quick-Fill Beat Grid
+    this.dom.editorTalaSelect.addEventListener('change', (e) => {
+      this.state.tala = e.target.value;
+      this.audio.talaId = e.target.value;
+      this.dom.talaSelect.value = e.target.value;
+      this.renderPerformHeader();
+      this.renderTalaVisualizer(-1);
+      this.renderQuickBeatGrid();
+    });
+    this.dom.editorKaalaSelect.addEventListener('change', () => this.renderQuickBeatGrid());
+    this.dom.insertBlankTalaBtn.addEventListener('click', () => {
+      const tpl = generateBlankTalaTemplate({
+        talaId: this.dom.editorTalaSelect.value,
+        kaala: Number(this.dom.editorKaalaSelect.value) || 1,
+        avartanams: Number(this.dom.editorAvartanamSelect.value) || 1,
+        sectionName: this.dom.editorSectionSelect.value,
+      });
+      this.insertAtCursor(`\n${tpl}\n`);
+    });
+    this.dom.toggleBeatGridBtn.addEventListener('click', () => {
+      this.dom.quickBeatGridWrap.hidden = !this.dom.quickBeatGridWrap.hidden;
+      if (!this.dom.quickBeatGridWrap.hidden) this.renderQuickBeatGrid();
+    });
+    this.dom.insertBeatGridBtn.addEventListener('click', () => this.insertQuickBeatGridToEditor());
+    this.dom.clearBeatGridBtn.addEventListener('click', () => this.renderQuickBeatGrid());
+    this.dom.autoAlignSahityaBtn.addEventListener('click', () => {
+      this.dom.notationTextarea.value = autoAlignSahityaToSwaraText(this.dom.notationTextarea.value, {
+        capsMeansUpperOctave: this.state.capsMeansUpperOctave,
+      });
+      this.onEditorInput();
+    });
+
     // Editor Inputs
     this.dom.capsOctaveToggle.addEventListener('change', (e) => {
       this.state.capsMeansUpperOctave = e.target.checked;
@@ -859,128 +947,6 @@ class SangeetaApp {
       this.switchTab('perform');
     });
 
-    // Camera & OCR events
-    this.dom.startCameraBtn.addEventListener('click', async () => {
-      try {
-        this.dom.cameraStatusMsg.textContent = 'Starting camera...';
-        const info = await this.cameraOcr.startCamera(this.dom.cameraVideo);
-        this.dom.viewfinderWrap.hidden = false;
-        this.dom.capturePhotoBtn.disabled = false;
-        this.dom.stopCameraBtn.disabled = false;
-        this.dom.cameraStatusMsg.textContent = `Camera active: ${info.label}. Point at a Carnatic music book page and click Capture Frame.`;
-      } catch (err) {
-        this.dom.cameraStatusMsg.textContent = err.message;
-      }
-    });
-
-    this.dom.capturePhotoBtn.addEventListener('click', () => {
-      try {
-        this.cameraOcr.captureFromVideo(this.dom.cameraVideo);
-        this.updateScanCanvas();
-        this.dom.cameraStatusMsg.textContent = 'Frame captured! Adjust contrast/threshold if needed, then click Scan Text with OCR.';
-      } catch (err) {
-        this.dom.cameraStatusMsg.textContent = err.message;
-      }
-    });
-
-    this.dom.stopCameraBtn.addEventListener('click', () => {
-      this.cameraOcr.stopCamera(this.dom.cameraVideo);
-      this.dom.viewfinderWrap.hidden = true;
-      this.dom.capturePhotoBtn.disabled = true;
-      this.dom.stopCameraBtn.disabled = true;
-      this.dom.cameraStatusMsg.textContent = 'Camera stopped.';
-    });
-
-    this.dom.imageUploadInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        await this.cameraOcr.loadImageFile(file);
-        this.updateScanCanvas();
-        this.dom.cameraStatusMsg.textContent = `Loaded "${file.name}". Ready for OCR scan.`;
-      } catch (err) {
-        this.dom.cameraStatusMsg.textContent = err.message;
-      }
-    });
-
-    this.dom.loadSampleBookVarnamBtn.addEventListener('click', () => {
-      this.cameraOcr.loadSampleBookPage('varnam');
-      this.dom.ocrFormSelect.value = 'varnam';
-      this.updateScanCanvas();
-      this.dom.cameraStatusMsg.textContent = 'Loaded sample printed Varnam book page. Click "Scan Text with OCR" to test.';
-    });
-
-    this.dom.loadSampleBookKritiBtn.addEventListener('click', () => {
-      this.cameraOcr.loadSampleBookPage('kirtanam');
-      this.dom.ocrFormSelect.value = 'kirtanam';
-      this.updateScanCanvas();
-      this.dom.cameraStatusMsg.textContent = 'Loaded sample printed Kirtanam book page. Click "Scan Text with OCR" to test.';
-    });
-
-    this.dom.rotateScanBtn.addEventListener('click', () => {
-      this.cameraOcr.rotate90();
-      this.updateScanCanvas();
-    });
-    this.dom.enhanceContrastCheck.addEventListener('change', () => this.updateScanCanvas());
-    this.dom.thresholdSlider.addEventListener('input', (e) => {
-      const val = Number(e.target.value);
-      this.dom.thresholdVal.textContent = val > 0 ? String(val) : 'Off';
-      this.updateScanCanvas();
-    });
-
-    this.dom.runOcrBtn.addEventListener('click', async () => {
-      this.dom.ocrProgressWrap.hidden = false;
-      this.dom.runOcrBtn.disabled = true;
-      try {
-        const lang = this.dom.ocrLangSelect.value;
-        const raw = await this.cameraOcr.runOcr(this.dom.scanCanvas, lang, ({ status, progress }) => {
-          this.dom.ocrProgressFill.style.width = `${Math.round(progress * 100)}%`;
-          this.dom.ocrProgressText.textContent = `${status} (${Math.round(progress * 100)}%)`;
-        });
-        const formatted = parseScannedCarnaticText(raw, {
-          capsMeansUpperOctave: this.state.capsMeansUpperOctave,
-        });
-        this.dom.ocrResultTextarea.value = formatted;
-        this.dom.ocrProgressText.textContent = 'OCR complete! Review & edit below, then load into Editor & Player.';
-      } catch (err) {
-        this.dom.ocrProgressText.textContent = err.message;
-      } finally {
-        this.dom.runOcrBtn.disabled = false;
-      }
-    });
-
-    this.dom.reparseOcrBtn.addEventListener('click', () => {
-      this.dom.ocrResultTextarea.value = parseScannedCarnaticText(this.dom.ocrResultTextarea.value, {
-        capsMeansUpperOctave: this.state.capsMeansUpperOctave,
-      });
-    });
-
-    this.dom.sendOcrToEditorBtn.addEventListener('click', () => {
-      const scannedText = this.dom.ocrResultTextarea.value.trim();
-      if (!scannedText) return;
-      const chosenForm = this.dom.ocrFormSelect.value || 'varnam';
-      const ocrLang = this.dom.ocrLangSelect.value;
-      let scriptId = 'roman';
-      if (ocrLang.startsWith('tel')) scriptId = 'telugu';
-      else if (ocrLang.startsWith('tam')) scriptId = 'tamil';
-      else if (ocrLang.startsWith('san')) scriptId = 'devanagari';
-      else if (ocrLang.startsWith('kan')) scriptId = 'kannada';
-      else if (ocrLang.startsWith('mal')) scriptId = 'malayalam';
-
-      this.loadPieceIntoState({
-        id: `scanned-${Date.now()}`,
-        title: `Scanned ${MUSIC_FORMS[chosenForm]?.name.split(' ')[0] || 'Piece'}`,
-        composer: 'Scanned Book',
-        form: chosenForm,
-        raga: this.state.raga,
-        tala: this.state.tala,
-        tempo: this.state.tempo,
-        script: scriptId,
-        text: scannedText,
-      });
-      this.switchTab('editor');
-    });
-
     // Audio Transport & Settings
     this.dom.playPauseBtn.addEventListener('click', () => {
       if (this.audio.isPlaying) this.audio.pause();
@@ -1005,8 +971,10 @@ class SangeetaApp {
     this.dom.talaSelect.addEventListener('change', (e) => {
       this.state.tala = e.target.value;
       this.audio.talaId = e.target.value;
+      this.dom.editorTalaSelect.value = e.target.value;
       this.renderPerformHeader();
       this.renderTalaVisualizer(-1);
+      this.renderQuickBeatGrid();
     });
     this.dom.kattaiSelect.addEventListener('change', (e) => {
       this.audio.kattai = e.target.value;
@@ -1097,16 +1065,6 @@ class SangeetaApp {
     this.dom.notationSheet.querySelectorAll('.active-section').forEach((el) => el.classList.remove('active-section'));
     this.dom.performanceQueueList.querySelectorAll('.active-step').forEach((el) => el.classList.remove('active-step'));
     this.renderTalaVisualizer(-1);
-  }
-
-  updateScanCanvas() {
-    if (!this.cameraOcr.hasImage) return;
-    this.dom.scanPlaceholder.style.display = 'none';
-    this.dom.scanCanvas.classList.add('visible');
-    this.cameraOcr.renderProcessed(this.dom.scanCanvas, {
-      enhanceContrast: this.dom.enhanceContrastCheck.checked,
-      threshold: Number(this.dom.thresholdSlider.value),
-    });
   }
 
   switchTab(tabId) {
