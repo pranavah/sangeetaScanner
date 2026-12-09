@@ -2,6 +2,7 @@ const CACHE_NAME = 'sangeeta-scanner-v1';
 const LOCAL_ASSETS = [
   './',
   './index.html',
+  './help.html',
   './css/styles.css',
   './js/ragas-data.js',
   './js/carnatic-data.js',
@@ -10,6 +11,7 @@ const LOCAL_ASSETS = [
   './js/performance-engine.js',
   './js/audio-engine.js',
   './js/app.js',
+  './js/help.js',
   './manifest.json',
 ];
 

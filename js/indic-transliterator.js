@@ -8,11 +8,11 @@ const SCRIPT_TABLES = {
   devanagari: {
     vowels: {
       a: 'अ', aa: 'आ', i: 'इ', ii: 'ई', u: 'उ', uu: 'ऊ',
-      ri: 'ऋ', e: 'ए', ee: 'ए', ai: 'ऐ', o: 'ओ', oo: 'ओ', au: 'औ',
+      ri: 'ऋ', ruu: 'ॠ', e: 'ए', ee: 'ए', ai: 'ऐ', o: 'ओ', oo: 'ओ', au: 'औ',
     },
     matras: {
       a: '', aa: 'ा', i: 'ि', ii: 'ी', u: 'ु', uu: 'ू',
-      ri: 'ृ', e: 'े', ee: 'े', ai: 'ै', o: 'ो', oo: 'ो', au: 'ौ',
+      ri: 'ृ', ruu: 'ॄ', e: 'े', ee: 'े', ai: 'ै', o: 'ो', oo: 'ो', au: 'ौ',
     },
     consonants: {
       k: 'क', kh: 'ख', g: 'ग', gh: 'घ', ng: 'ङ',
@@ -31,11 +31,11 @@ const SCRIPT_TABLES = {
   telugu: {
     vowels: {
       a: 'అ', aa: 'ఆ', i: 'ఇ', ii: 'ఈ', u: 'ఉ', uu: 'ఊ',
-      ri: 'ఋ', e: 'ఎ', ee: 'ఏ', ai: 'ఐ', o: 'ఒ', oo: 'ఓ', au: 'ఔ',
+      ri: 'ఋ', ruu: 'ౠ', e: 'ఎ', ee: 'ఏ', ai: 'ఐ', o: 'ఒ', oo: 'ఓ', au: 'ఔ',
     },
     matras: {
       a: '', aa: 'ా', i: 'ి', ii: 'ీ', u: 'ు', uu: 'ూ',
-      ri: 'ృ', e: 'ె', ee: 'ే', ai: 'ై', o: 'ొ', oo: 'ో', au: 'ౌ',
+      ri: 'ృ', ruu: 'ౄ', e: 'ె', ee: 'ే', ai: 'ై', o: 'ొ', oo: 'ో', au: 'ౌ',
     },
     consonants: {
       k: 'క', kh: 'ఖ', g: 'గ', gh: 'ఘ', ng: 'ఙ',
@@ -54,11 +54,11 @@ const SCRIPT_TABLES = {
   tamil: {
     vowels: {
       a: 'அ', aa: 'ஆ', i: 'இ', ii: 'ஈ', u: 'உ', uu: 'ஊ',
-      ri: 'ரி', e: 'எ', ee: 'ஏ', ai: 'ஐ', o: 'ஒ', oo: 'ஓ', au: 'ஔ',
+      ri: 'ரு', ruu: 'ரூ', e: 'எ', ee: 'ஏ', ai: 'ஐ', o: 'ஒ', oo: 'ஓ', au: 'ஔ',
     },
     matras: {
       a: '', aa: 'ா', i: 'ி', ii: 'ீ', u: 'ு', uu: 'ூ',
-      ri: '்ரி', e: 'ெ', ee: 'ே', ai: 'ை', o: 'ொ', oo: 'ோ', au: 'ௌ',
+      ri: '்ரு', ruu: '்ரூ', e: 'ெ', ee: 'ே', ai: 'ை', o: 'ொ', oo: 'ோ', au: 'ௌ',
     },
     consonants: {
       k: 'க', kh: 'க', g: 'க', gh: 'க', ng: 'ங',
@@ -77,11 +77,11 @@ const SCRIPT_TABLES = {
   kannada: {
     vowels: {
       a: 'ಅ', aa: 'ಆ', i: 'ಇ', ii: 'ಈ', u: 'ಉ', uu: 'ಊ',
-      ri: 'ಋ', e: 'ಎ', ee: 'ಏ', ai: 'ಐ', o: 'ಒ', oo: 'ಓ', au: 'ಔ',
+      ri: 'ಋ', ruu: 'ೠ', e: 'ಎ', ee: 'ಏ', ai: 'ಐ', o: 'ಒ', oo: 'ಓ', au: 'ಔ',
     },
     matras: {
       a: '', aa: 'ಾ', i: 'ಿ', ii: 'ೀ', u: 'ು', uu: 'ೂ',
-      ri: 'ೃ', e: 'ೆ', ee: 'ೇ', ai: 'ೈ', o: 'ೊ', oo: 'ೋ', au: 'ೌ',
+      ri: 'ೃ', ruu: 'ೄ', e: 'ೆ', ee: 'ೇ', ai: 'ೈ', o: 'ೊ', oo: 'ೋ', au: 'ೌ',
     },
     consonants: {
       k: 'ಕ', kh: 'ಖ', g: 'ಗ', gh: 'ಘ', ng: 'ಙ',
@@ -100,11 +100,11 @@ const SCRIPT_TABLES = {
   malayalam: {
     vowels: {
       a: 'അ', aa: 'ആ', i: 'ഇ', ii: 'ഈ', u: 'ഉ', uu: 'ഊ',
-      ri: 'ഋ', e: 'എ', ee: 'ഏ', ai: 'ഐ', o: 'ഒ', oo: 'ഓ', au: 'ഔ',
+      ri: 'ഋ', ruu: 'ൠ', e: 'എ', ee: 'ഏ', ai: 'ഐ', o: 'ഒ', oo: 'ഓ', au: 'ഔ',
     },
     matras: {
       a: '', aa: 'ാ', i: 'ി', ii: 'ീ', u: 'ു', uu: 'ൂ',
-      ri: 'ൃ', e: 'െ', ee: 'േ', ai: 'ൈ', o: 'ൊ', oo: 'ോ', au: 'ൗ',
+      ri: 'ൃ', ruu: 'ൄ', e: 'െ', ee: 'േ', ai: 'ൈ', o: 'ൊ', oo: 'ോ', au: 'ൗ',
     },
     consonants: {
       k: 'ക', kh: 'ഖ', g: 'ഗ', gh: 'ഘ', ng: 'ങ',
@@ -160,11 +160,24 @@ export function detectTextScript(str) {
 }
 
 const ROMAN_CONSONANT_KEYS = [
-  'ksh', 'chh', 'kh', 'gh', 'ng', 'ch', 'jh', 'ny', 'Th', 'Dh', 'th', 'dh', 'ph', 'bh', 'sh', 'Sh', 'jn', 'gn',
+  'ksh', 'chh', 'kh', 'gh', 'ng', 'ch', 'jh', 'ny', 'Th', 'Dh', 'th', 'dh', 'ph', 'bh', 'Sh', 'sh', 'jn', 'gn',
   'k', 'g', 'c', 'j', 'T', 'D', 'N', 't', 'd', 'n', 'p', 'b', 'm', 'y', 'r', 'l', 'v', 'w', 's', 'h', 'L',
 ];
 
 const ROMAN_VOWEL_KEYS = ['aa', 'ii', 'uu', 'ee', 'oo', 'ai', 'au', 'A', 'I', 'U', 'E', 'O', 'a', 'i', 'u', 'e', 'o'];
+
+function matchVocalicRu(str) {
+  // Long vocalic Ruu: R^I, RRI, Ruu, RUU
+  const longM = str.match(/^(?:R\^I|RRI|Ruu|RUU)/);
+  if (longM) return { raw: longM[0], key: 'ruu' };
+  // Short vocalic Ru: R^i, RRi, Ru, RU, or R followed directly by a consonant (e.g. kRShNa)
+  const shortM = str.match(/^(?:R\^i|RRi|Ru|RU)/);
+  if (shortM) return { raw: shortM[0], key: 'ri' };
+  if (/^R(?=[kKgGcCjJtTdDnNpPbBmMyYlLvVsShH])/.test(str)) {
+    return { raw: 'R', key: 'ri' };
+  }
+  return null;
+}
 
 function normalizeRomanVowelKey(v) {
   switch (v) {
@@ -189,9 +202,13 @@ function normalizeRomanConsonantKey(c) {
  */
 function romanWordToPhonemes(word) {
   if (/^[A-Z]{2,}$/.test(word)) {
-    word = word.toLowerCase();
+    if (word === 'RU') word = 'Ru';
+    else if (word === 'RUU') word = 'Ruu';
+    else word = word.toLowerCase();
   } else if (/^[A-Z][a-z]/.test(word)) {
-    word = word[0].toLowerCase() + word.slice(1);
+    if (!/^(?:Ru(?:$|sh|Sh|tu|ch|j)|R\^[iI]|RR[iI])/.test(word)) {
+      word = word[0].toLowerCase() + word.slice(1);
+    }
   }
   const tokens = [];
   let i = 0;
@@ -208,6 +225,14 @@ function romanWordToPhonemes(word) {
         i += m[0].length;
         continue;
       }
+    }
+
+    // Independent vocalic Ru / Ruu (e.g. "Ru", "RuShi", "R^iShi") before consonant check
+    const indRu = matchVocalicRu(rest);
+    if (indRu) {
+      tokens.push({ kind: 'vowel', key: indRu.key });
+      i += indRu.raw.length;
+      continue;
     }
 
     // Consonant match (case-sensitive for T/D/N/L/Sh, case-insensitive fallback for leading caps)
@@ -230,12 +255,19 @@ function romanWordToPhonemes(word) {
         const after = word.slice(i);
         let vKey = 'a';
         let consumed = false;
-        for (const vk of ROMAN_VOWEL_KEYS) {
-          if (after.startsWith(vk) || after.toLowerCase().startsWith(vk.toLowerCase())) {
-            vKey = normalizeRomanVowelKey(vk);
-            i += vk.length;
-            consumed = true;
-            break;
+        const ruAfter = matchVocalicRu(after);
+        if (ruAfter) {
+          vKey = ruAfter.key;
+          i += ruAfter.raw.length;
+          consumed = true;
+        } else {
+          for (const vk of ROMAN_VOWEL_KEYS) {
+            if (after.startsWith(vk) || after.toLowerCase().startsWith(vk.toLowerCase())) {
+              vKey = normalizeRomanVowelKey(vk);
+              i += vk.length;
+              consumed = true;
+              break;
+            }
           }
         }
         tokens.push({ kind: 'special_cv', key: consMatched, vowel: consumed ? vKey : (after.length ? null : 'a') });
@@ -244,6 +276,14 @@ function romanWordToPhonemes(word) {
 
       const normCons = normalizeRomanConsonantKey(consMatched);
       const after = word.slice(i);
+
+      // Check for vocalic Ru/Ruu matra (e.g. "kRu", "mRuga", "kRShNa", "kR^i")
+      const ruMatra = matchVocalicRu(after);
+      if (ruMatra) {
+        i += ruMatra.raw.length;
+        tokens.push({ kind: 'cv', cons: normCons, vowel: ruMatra.key });
+        continue;
+      }
 
       // Check for trailing 'm' after a vowel (handled on next step), or consonant followed by vowel
       let vMatch = null;
@@ -345,15 +385,16 @@ function indicWordToPhonemes(word, sourceScript) {
 
 function phonemesToScript(phonemes, targetScript) {
   if (targetScript === 'roman') {
+    const mapRomanVowel = (vk) => (vk === 'ri' ? 'Ru' : vk === 'ruu' ? 'Ruu' : vk);
     return phonemes
       .map((p) => {
-        if (p.kind === 'vowel') return p.key === 'aa' ? 'aa' : p.key;
-        if (p.kind === 'cv') return p.cons + (p.vowel === 'aa' ? 'aa' : p.vowel);
+        if (p.kind === 'vowel') return mapRomanVowel(p.key);
+        if (p.kind === 'cv') return p.cons + mapRomanVowel(p.vowel);
         if (p.kind === 'c_halant') return p.cons;
         if (p.kind === 'anusvara') return 'm';
         if (p.kind === 'visarga') return 'h';
         if (p.kind === 'special') return p.key;
-        if (p.kind === 'special_cv') return p.key + (p.vowel || '');
+        if (p.kind === 'special_cv') return p.key + (p.vowel ? mapRomanVowel(p.vowel) : '');
         return p.ch || '';
       })
       .join('');
@@ -397,8 +438,8 @@ export function transliterateSahityaText(text, targetScript) {
   const sourceScript = detectTextScript(text);
   if (sourceScript === targetScript) return text;
 
-  // Replace word-by-word preserving delimiters and spaces
-  return text.replace(/[A-Za-z\u0900-\u0D7F]+/g, (chunk) => {
+  // Replace word-by-word preserving delimiters and spaces (including R^i / R^I)
+  return text.replace(/[A-Za-z\u0900-\u0D7F]+(?:\^[iI][A-Za-z]*)?/g, (chunk) => {
     const chunkScript = detectTextScript(chunk);
     if (chunkScript === targetScript) return chunk;
     const phonemes =

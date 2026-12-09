@@ -55,7 +55,33 @@ class SangeetaApp {
     this.populateStaticDropdowns();
     this.bindEvents();
     this.loadPieceIntoState(this.library[0]);
+    this.consumeHelpDraft();
     this.registerServiceWorker();
+  }
+
+  consumeHelpDraft() {
+    try {
+      const raw = sessionStorage.getItem('sangeeta_help_draft_v1');
+      if (!raw) return;
+      sessionStorage.removeItem('sangeeta_help_draft_v1');
+      const draft = JSON.parse(raw);
+      if (draft && draft.text) {
+        this.loadPieceIntoState({
+          id: `custom-${Date.now()}`,
+          title: draft.title || 'Converted Script',
+          composer: '',
+          form: this.state.form || 'varnam',
+          raga: this.state.raga || 'mohanam',
+          tala: this.state.tala || 'adi',
+          tempo: this.state.tempo || 84,
+          script: draft.script || 'kannada',
+          text: draft.text,
+        });
+        this.switchTab('editor');
+      }
+    } catch {
+      // ignore invalid draft
+    }
   }
 
   cacheDom() {

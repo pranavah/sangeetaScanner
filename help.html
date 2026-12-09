@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#b45309" />
+  <title>Script Conversion Help — Roman to Kannada &amp; Indic Languages | Sangīta Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell help-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-emblem" aria-hidden="true">ಕ</span>
+        <div>
+          <h1>Roman → Kannada &amp; Indic Script Help</h1>
+          <p class="brand-sub">Live Converter, Swara &amp; Sahitya Transliteration Tables, Deergha &amp; Taala Guide</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a href="./index.html" class="btn btn-primary btn-sm">← Back to Sangīta Studio</a>
+      </div>
+    </header>
+
+    <main class="workspace help-workspace">
+      <!-- 1. Interactive Live Converter Playground -->
+      <section class="card help-converter-card">
+        <div class="card-header">
+          <div>
+            <h2>Live Roman → Kannada / Indic Script Converter</h2>
+            <p class="help-text">Type Roman Carnatic notation (Swaras &amp; Sahitya) on the left and convert immediately to Kannada, Telugu, Tamil, Devanagari, or Malayalam.</p>
+          </div>
+          <div class="help-preset-btns">
+            <button type="button" class="btn btn-xs btn-outline" data-help-sample="varnam">Ninnu Kori Sample</button>
+            <button type="button" class="btn btn-xs btn-outline" data-help-sample="geetham">Sri Gananatha Sample</button>
+            <button type="button" class="btn btn-xs btn-outline" data-help-sample="deergha">Deergha &amp; Bowing Sample</button>
+          </div>
+        </div>
+
+        <div class="help-converter-grid">
+          <div class="help-pane">
+            <label class="help-label">
+              <span>Roman Input (Swara &amp; Sahitya)</span>
+              <textarea id="helpSourceInput" class="notation-textarea help-ta" spellcheck="false"></textarea>
+            </label>
+          </div>
+
+          <div class="help-pane">
+            <div class="help-target-bar">
+              <label>
+                <span>Target Indian Language</span>
+                <select id="helpTargetScript">
+                  <option value="kannada" selected>Kannada (ಕನ್ನಡ — ಸ ರಿ ಗ ಮ)</option>
+                  <option value="telugu">Telugu (తెలుగు — స రి గ మ)</option>
+                  <option value="tamil">Tamil (தமிழ் — ஸ ரி க ம)</option>
+                  <option value="devanagari">Devanagari / Sanskrit (देवनागरी — स रि ग म)</option>
+                  <option value="malayalam">Malayalam (മലയാളം — സ രി ഗ മ)</option>
+                  <option value="roman">Roman (S R G M)</option>
+                </select>
+              </label>
+              <button type="button" id="helpCopyBtn" class="btn btn-sm btn-secondary">Copy Converted Text</button>
+              <button type="button" id="helpSendToStudioBtn" class="btn btn-sm btn-primary">Open in Editor →</button>
+            </div>
+            <label class="help-label">
+              <span>Converted Notation (Editable Text)</span>
+              <textarea id="helpConvertedOut" class="notation-textarea help-ta" readonly></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="help-preview-box">
+          <h3>Visual Swara + Sahitya Preview (with Tara Sthayi / Mandra Sthayi Dots)</h3>
+          <div id="helpVisualPreview" class="notation-sheet compact"></div>
+        </div>
+      </section>
+
+      <!-- 2. Swara & Octave Rules -->
+      <section class="card">
+        <div class="card-header">
+          <h2>1. Swara &amp; Octave Conversion (Roman → Kannada &amp; Indic)</h2>
+        </div>
+        <p class="help-text">
+          Lowercase letters write the normal middle octave; ALL CAPS writes Tara Sthayi (upper octave, rendered with a dot above); a dot prefix/suffix (<code>.s</code> or <code>s.</code>) writes Mandra Sthayi (lower octave, rendered with a dot below). Adding <code>a</code> or <code>i</code> creates a 2-beat Deergha swara.
+        </p>
+        <div class="help-table-wrap">
+          <table class="help-table">
+            <thead>
+              <tr>
+                <th>Roman Input</th>
+                <th>Meaning / Beats</th>
+                <th>Kannada (ಕನ್ನಡ)</th>
+                <th>Telugu (తెలుగు)</th>
+                <th>Tamil (தமிழ்)</th>
+                <th>Devanagari (संस्कृतम्)</th>
+                <th>Malayalam (മലയാളം)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>s r g m p d n</code></td>
+                <td>Middle Octave (1 beat each)</td>
+                <td>ಸ ರಿ ಗ ಮ ಪ ದ ನಿ</td>
+                <td>స రి గ మ ప ద ని</td>
+                <td>ஸ ரி க ம ப த நி</td>
+                <td>स रि ग म प ध नि</td>
+                <td>സ രി ഗ മ പ ധ നി</td>
+              </tr>
+              <tr>
+                <td><code>S R G M P D N</code></td>
+                <td>Tara Sthayi / Higher Octave (dot above; type <code>'</code> in Indic textboxes, e.g. <code>ಸ'</code>)</td>
+                <td data-swara-row="kannada:1"></td>
+                <td data-swara-row="telugu:1"></td>
+                <td data-swara-row="tamil:1"></td>
+                <td data-swara-row="devanagari:1"></td>
+                <td data-swara-row="malayalam:1"></td>
+              </tr>
+              <tr>
+                <td><code>.s .r .g .m .p .d .n</code> (or <code>s.</code>)</td>
+                <td>Mandra Sthayi / Lower Octave (dot below; type <code>.</code> in Indic textboxes, e.g. <code>ಸ.</code>)</td>
+                <td data-swara-row="kannada:-1"></td>
+                <td data-swara-row="telugu:-1"></td>
+                <td data-swara-row="tamil:-1"></td>
+                <td data-swara-row="devanagari:-1"></td>
+                <td data-swara-row="malayalam:-1"></td>
+              </tr>
+              <tr>
+                <td><code>sa ri ga ma pa da ni</code></td>
+                <td>Deergha Swara (2 beats: e.g. <code>g ,</code>, <code>r ,</code>)</td>
+                <td>ಸಾ ರೀ ಗಾ ಮಾ ಪಾ ದಾ ನೀ</td>
+                <td>సా రీ గా మా పా దా నీ</td>
+                <td>ஸா ரீ கா மா பா தா நீ</td>
+                <td>सा री गा मा पा धा नी</td>
+                <td>സാ രീ ഗാ മാ പാ ധാ നീ</td>
+              </tr>
+              <tr>
+                <td><code>ga,</code> / <code>ri,</code></td>
+                <td>Extended Deergha (4 beats: <code>g , , ,</code> / <code>r , , ,</code>)</td>
+                <td>ಗಾ, / ರೀ,</td>
+                <td>గా, / రీ,</td>
+                <td>கா, / ரீ,</td>
+                <td>गा, / री,</td>
+                <td>ഗാ, / രീ,</td>
+              </tr>
+              <tr>
+                <td><code>,</code> &nbsp; <code>;</code> &nbsp; <code>(srgm)</code> &nbsp; <code>|</code> &nbsp; <code>||</code></td>
+                <td>+1 sustain · +2 sustain · 4x speed group · bar · line end</td>
+                <td colspan="5">Preserved identically across all Indian scripts</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. Sahitya Vowels & Consonants -->
+      <div class="help-two-col">
+        <section class="card">
+          <div class="card-header">
+            <h2>2. Sahitya Vowels (Roman → Kannada &amp; Indic)</h2>
+          </div>
+          <div class="help-table-wrap">
+            <table class="help-table">
+              <thead>
+                <tr>
+                  <th>Roman</th>
+                  <th>Kannada</th>
+                  <th>Telugu</th>
+                  <th>Tamil</th>
+                  <th>Devanagari</th>
+                  <th>Malayalam</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>a</code> / <code>aa</code>, <code>A</code></td><td>ಅ / ಆ (ಾ)</td><td>అ / ఆ (ా)</td><td>அ / ஆ (ா)</td><td>अ / आ (ा)</td><td>അ / ആ (ാ)</td></tr>
+                <tr><td><code>i</code> / <code>ii</code>, <code>I</code></td><td>ಇ / ಈ (ಿ / ೀ)</td><td>ఇ / ఈ (ి / ీ)</td><td>இ / ஈ (ி / ீ)</td><td>इ / ई (ि / ी)</td><td>ഇ / ഈ (ി / ീ)</td></tr>
+                <tr><td><code>u</code> / <code>uu</code>, <code>U</code></td><td>ಉ / ಊ (ು / ೂ)</td><td>ఉ / ఊ (ు / ూ)</td><td>உ / ஊ (ு / ூ)</td><td>उ / ऊ (ु / ू)</td><td>ഉ / ഊ (ു / ൂ)</td></tr>
+                <tr><td><code>Ru</code> (<code>R^i</code>) / <code>Ruu</code><br/><small>e.g. <code>kRu</code>, <code>kRShNa</code></small></td><td>ಋ / ೠ (ೃ / ೄ)<br/><small>ಕೃ, ಕೃಷ್ಣ</small></td><td>ఋ / ౠ (ృ / ౄ)<br/><small>కృ, కృష్ణ</small></td><td>ரு / ரூ (்ரு)<br/><small>க்ரு, க்ருஷ்ண</small></td><td>ऋ / ॠ (ृ / ॄ)<br/><small>कृ, कृष्ण</small></td><td>ഋ / ൠ (ൃ / ൄ)<br/><small>കൃ, കൃഷ്ണ</small></td></tr>
+                <tr><td><code>e</code> / <code>ee</code>, <code>E</code></td><td>ಎ / ಏ (ೆ / ೇ)</td><td>ఎ / ఏ (ె / ే)</td><td>எ / ஏ (ெ / ே)</td><td>ए / ए (े)</td><td>എ / ഏ (െ / േ)</td></tr>
+                <tr><td><code>ai</code></td><td>ಐ (ೈ)</td><td>ఐ (ై)</td><td>ஐ (ை)</td><td>ऐ (ै)</td><td>ഐ (ൈ)</td></tr>
+                <tr><td><code>o</code> / <code>oo</code>, <code>O</code></td><td>ಒ / ಓ (ೊ / ೋ)</td><td>ఒ / ఓ (ొ / ో)</td><td>ஒ / ஓ (ொ / ோ)</td><td>ओ / ओ (ो)</td><td>ഒ / ഓ (ൊ / ോ)</td></tr>
+                <tr><td><code>au</code></td><td>ಔ (ೌ)</td><td>ఔ (ౌ)</td><td>ஔ (ௌ)</td><td>औ (ौ)</td><td>ഔ (ൗ)</td></tr>
+                <tr><td>Trailing <code>m</code> (e.g. <code>tam</code>)</td><td>ಂ (ತಂ)</td><td>ం (తం)</td><td>ம் (தம்)</td><td>ं (तं)</td><td>ം (തം)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>3. Sahitya Consonants &amp; Conjuncts</h2>
+          </div>
+          <div class="help-table-wrap">
+            <table class="help-table">
+              <thead>
+                <tr>
+                  <th>Roman</th>
+                  <th>Kannada</th>
+                  <th>Telugu</th>
+                  <th>Tamil</th>
+                  <th>Devanagari</th>
+                  <th>Malayalam</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>k kh g gh ng</code></td><td>ಕ ಖ ಗ ಘ ಙ</td><td>క ఖ గ ఘ ఙ</td><td>க க க க ங</td><td>क ख ग घ ङ</td><td>ക ഖ ഗ ഘ ങ</td></tr>
+                <tr><td><code>ch chh j jh ny</code></td><td>ಚ ಛ ಜ ಝ ಞ</td><td>చ ఛ జ ఝ ఞ</td><td>ச ச ஜ ஜ ஞ</td><td>च छ ज झ ज्ञ/ञ</td><td>ച ഛ ജ ഝ ഞ</td></tr>
+                <tr><td><code>T Th D Dh N</code> (mid-word caps)</td><td>ಟ ಠ ಡ ಢ ಣ</td><td>ట ఠ డ ఢ ణ</td><td>ட ட ட ட ಣ</td><td>ट ठ ड ढ ण</td><td>ട ഠ ഡ ഢ ണ</td></tr>
+                <tr><td><code>t th d dh n</code></td><td>ತ ಥ ದ ಧ ನ</td><td>త థ ద ధ న</td><td>த த த த ந</td><td>त थ द ध न</td><td>ത ഥ ദ ധ ന</td></tr>
+                <tr><td><code>p ph b bh m</code></td><td>ಪ ಫ ಬ ಭ ಮ</td><td>ప ఫ బ భ మ</td><td>ப ப ப ப ம</td><td>प फ ब भ म</td><td>പ ഫ ബ ഭ മ</td></tr>
+                <tr><td><code>y r l v/w</code></td><td>ಯ ರ ಲ ವ</td><td>య ర ల వ</td><td>ய ர ல வ</td><td>य र ल व</td><td>യ ര ല വ</td></tr>
+                <tr><td><code>sh Sh s h L</code></td><td>ಶ ಷ ಸ ಹ ಳ</td><td>శ ష స హ ళ</td><td>ஶ ஷ ஸ ஹ ள</td><td>श ष स ह ळ</td><td>ശ ഷ സ ഹ ള</td></tr>
+                <tr><td><code>sri</code> / <code>ksh</code> / <code>jn</code></td><td>ಶ್ರೀ / ಕ್ಷ / ಜ್ಞ</td><td>శ్రీ / క్ష / జ್ಞ</td><td>ஸ்ரீ / க்ஷ / ஜ்ஞ</td><td>श्री / क्ष / ज्ञ</td><td>ശ്രീ / ക്ഷ / ജ്ഞ</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4. Step-by-Step Studio Guide -->
+      <section class="card">
+        <div class="card-header">
+          <h2>4. How to Convert &amp; Author Songs in Sangīta Studio</h2>
+        </div>
+        <ol class="help-steps-list">
+          <li><strong>Create or Load a Script:</strong> Click <strong>+ New Script</strong> in the top bar (or pick a composition from <strong>Repertoire</strong>) and open the <strong>✍️ Edit &amp; Scripts</strong> tab.</li>
+          <li><strong>Use Taala Kaala Templates for Fast Typing:</strong> Pick your <strong>Taala</strong> (Adi, Rupaka, etc.) and <strong>Taala Kaala</strong> (<em>Vilamba 0.5x</em>, <em>1st Kaalam</em>, <em>2nd Kaalam</em>, <em>Tishra</em>, or <em>3rd Kaalam</em>). Click <strong>+ Add Line to Section</strong> to append lines to <em>Pallavi</em>, <em>Anupallavi</em>, or <em>Charanam</em> (all lines automatically end with <code>||</code>), or use the <strong>Quick-Fill Beat Grid</strong> to Tab through beats.</li>
+          <li><strong>Link Swaras &amp; Sahitya with Spaces and Continuations:</strong> Put spaces between word groups in Swaras (e.g. <code>ggr, ssrr</code>) and Sahitya (<code>Nin,nu, ko,ri,</code>) or click <strong>Align Sahitya ↔ Swara Spaces</strong>. Use <code>,</code> or <code>.</code> in Sahitya (e.g. <code>Va . , ta</code>) so Violin plays multiple swaras in a <strong>single bow</strong>.</li>
+          <li><strong>Convert Roman to Kannada (or Any Indic Language):</strong> At the bottom of the Editor, select <strong>Kannada (ಸ ರಿ ಗ ಮ)</strong> (or Telugu, Tamil, Devanagari, Malayalam) in <strong>Convert Swaras &amp; Sahitya to Script</strong> and click <strong>Convert Script</strong> — OR switch <strong>Display Script</strong> anytime in <strong>🎵 Perform &amp; Customize</strong> to view both Swaras and Sahitya in Kannada without modifying your Roman source!</li>
+          <li><strong>Tip for Retroflex vs. Capitalized Words:</strong> Capitalized words like <code>Ninnu</code> or <code>Tala</code> automatically convert as dental <code>ನಿನ್ನು</code> / <code>ತಲ</code>. To write retroflex <code>ಣ ಟ ಡ ಳ</code> (e.g., <em>gaNa</em>, <em>vaTa</em>, <em>maNDala</em>), use uppercase <code>N</code>, <code>T</code>, <code>D</code>, <code>L</code> inside the word!</li>
+        </ol>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./js/help.js"></script>
+</body>
+</html>

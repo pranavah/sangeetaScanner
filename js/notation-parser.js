@@ -197,8 +197,8 @@ export function formatSwaraEditable(swaraNode, scriptId = 'roman', options = {})
 
   const script = SCRIPTS[scriptId] || SCRIPTS.roman;
   const glyph = script.swaras[swaraNode.base] || swaraNode.base;
-  if (swaraNode.octave > 0) return glyph + DOT_ABOVE + variant;
-  if (swaraNode.octave < 0) return glyph + DOT_BELOW + variant;
+  if (swaraNode.octave > 0) return glyph + variant + "'";
+  if (swaraNode.octave < 0) return glyph + variant + '.';
   return glyph + variant;
 }
 
