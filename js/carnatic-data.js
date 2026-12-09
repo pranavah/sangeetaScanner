@@ -450,36 +450,36 @@ export const SAMPLE_COMPOSITIONS = [
     tempo: 84,
     script: 'roman',
     text: `# Pallavi
-Swara:   ggr, | ssrr | ggrs | rgpg | p,dp | S, dp | gdpg | rsrg
-Sahitya: Nin,nu, | ko,ri, | yun,na, | nu,ra, | ni,khi,- | la, lo,- | ka,na,- | ya,ka,
+Swara:   ggr, | ssrr | ggrs | rgpg | p,dp | S, dp | gdpg | rsrg ||
+Sahitya: Nin,nu, | ko,ri, | yun,na, | nu,ra, | ni,khi,- | la, lo,- | ka,na,- | ya,ka, ||
 
 # Anupallavi
-Swara:   p,p, | gpdp | S,S, | dSRG | RS dS | RS dp | gdpg | rsrg
-Sahitya: Nan,nu, | pa,lim, | pa,sa, | ma,ya, | mu,ra, na,me,- | la,je,- | si,na,
+Swara:   p,p, | gpdp | S,S, | dSRG | RS dS | RS dp | gdpg | rsrg ||
+Sahitya: Nan,nu, | pa,lim, | pa,sa, | ma,ya, | mu,ra, na,me,- | la,je,- | si,na, ||
 
 # Muktayi Swaram
-Swara:   grgp grsr | gpdS dpgr | srgp dSRG | RSdp gdpg
-Sahitya: - - - - | - - - - | - - - - | - - - -
+Swara:   grgp grsr | gpdS dpgr | srgp dSRG | RSdp gdpg ||
+Sahitya: - - - - | - - - - | - - - - | - - - - ||
 
 # Charanam
-Swara:   p,dp | g,pg | rsrg | p,d, | S,dp | g,pg | r,s, | .dsrg
-Sahitya: San,nu,- | tam,ga, | sri,ni,- | va,sa, | nan,nu, | ka,ru,- | nin,chu,- | ra,,,
+Swara:   p,dp | g,pg | rsrg | p,d, | S,dp | g,pg | r,s, | .dsrg ||
+Sahitya: San,nu,- | tam,ga, | sri,ni,- | va,sa, | nan,nu, | ka,ru,- | nin,chu,- | ra,,, ||
 
 # Ettugada Swaram 1
-Swara:   p , , , | g , , , | r , , , | s , , , | .d , s , | r , g , | p , d , | S , , ,
-Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - -
+Swara:   p , , , | g , , , | r , , , | s , , , | .d , s , | r , g , | p , d , | S , , , ||
+Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - ||
 
 # Ettugada Swaram 2
-Swara:   p d p g | r g p d | S d p g | r s .d s | r g p d | S R G R | S d p g | r s r g
-Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - -
+Swara:   p d p g | r g p d | S d p g | r s .d s | r g p d | S R G R | S d p g | r s r g ||
+Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - ||
 
 # Ettugada Swaram 3
-Swara:   G R S d | p d S R | G R S d | p g r s | r g p d | S R G P | G R S d | p d S ,
-Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - -
+Swara:   G R S d | p d S R | G R S d | p g r s | r g p d | S R G P | G R S d | p d S , ||
+Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - ||
 
 # Ettugada Swaram 4
-Swara:   S , R G | R S d S | R S d p | g p d S | d p g r | s r g p | d S R G | R S d p
-Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - -`,
+Swara:   S , R G | R S d S | R S d p | g p d S | d p g r | s r g p | d S R G | R S d p ||
+Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - ||`,
   },
   {
     id: 'sarali-varisai-1',
@@ -491,19 +491,19 @@ Sahitya: - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | - - - - | -
     tempo: 92,
     script: 'roman',
     text: `# Exercise 1 (Arohanam & Avarohanam)
-Swara:   s r g m | p d | n S || S n d p | m g | r s
+Swara:   s r g m | p d | n S || S n d p | m g | r s ||
 
 # Exercise 2
-Swara:   s r s r | s r | g m || s r g m | p d | n S
-Swara:   S n S n | S n | d p || S n d p | m g | r s
+Swara:   s r s r | s r | g m || s r g m | p d | n S ||
+Swara:   S n S n | S n | d p || S n d p | m g | r s ||
 
 # Exercise 3
-Swara:   s r g s | r g | s r || s r g m | p d | n S
-Swara:   S n d S | n d | S n || S n d p | m g | r s
+Swara:   s r g s | r g | s r || s r g m | p d | n S ||
+Swara:   S n d S | n d | S n || S n d p | m g | r s ||
 
 # Exercise 4
-Swara:   s r g m | s r | g m || s r g m | p d | n S
-Swara:   S n d p | S n | d p || S n d p | m g | r s`,
+Swara:   s r g m | s r | g m || s r g m | p d | n S ||
+Swara:   S n d p | S n | d p || S n d p | m g | r s ||`,
   },
   {
     id: 'janta-varisai-1',
@@ -515,17 +515,17 @@ Swara:   S n d p | S n | d p || S n d p | m g | r s`,
     tempo: 88,
     script: 'roman',
     text: `# Janta Exercise 1 (Twin Notes)
-Swara:   s s r r | g g | m m || p p d d | n n | S S
-Swara:   S S n n | d d | p p || m m g g | r r | s s
+Swara:   s s r r | g g | m m || p p d d | n n | S S ||
+Swara:   S S n n | d d | p p || m m g g | r r | s s ||
 
 # Janta Exercise 2
-Swara:   s s r r | g g | m m || r r g g | m m | p p
-Swara:   g g m m | p p | d d || m m p p | d d | n n
-Swara:   p p d d | n n | S S || S S n n | d d | p p
+Swara:   s s r r | g g | m m || r r g g | m m | p p ||
+Swara:   g g m m | p p | d d || m m p p | d d | n n ||
+Swara:   p p d d | n n | S S || S S n n | d d | p p ||
 
 # Janta Exercise 3 (Dhatu Pattern)
-Swara:   s m g m | r g | s r || s r g m | p d | n S
-Swara:   S p d p | n d | S n || S n d p | m g | r s`,
+Swara:   s m g m | r g | s r || s r g m | p d | n S ||
+Swara:   S p d p | n d | S n || S n d p | m g | r s ||`,
   },
   {
     id: 'alankaram-rupaka',
@@ -537,8 +537,8 @@ Swara:   S p d p | n d | S n || S n d p | m g | r s`,
     tempo: 88,
     script: 'roman',
     text: `# Rupaka Alankaram (6 beats per Avartanam)
-Swara:   s r | s r g m | r g | r g m p | g m | g m p d | m p | m p d n | p d | p d n S
-Swara:   S n | S n d p | n d | n d p m | d p | d p m g | p m | p m g r | m g | m g r s`,
+Swara:   s r | s r g m | r g | r g m p | g m | g m p d | m p | m p d n | p d | p d n S ||
+Swara:   S n | S n d p | n d | n d p m | d p | d p m g | p m | p m g r | m g | m g r s ||`,
   },
   {
     id: 'geetham-sri-gananatha',
@@ -550,16 +550,16 @@ Swara:   S n | S n d p | n d | n d p m | d p | d p m g | p m | p m g r | m g | m
     tempo: 86,
     script: 'roman',
     text: `# Pallavi
-Swara:   m p | dSSR | R S | d p mp
-Sahitya: Sri ga- | na-na,-,tha | sin-dhu- | ra var,-,na
-Swara:   r m | pdmp | d p | mgrs
-Sahitya: ka-ru- | na-sa,-,ga- | ra ka- | ri-va-da-na
+Swara:   m p | dSSR | R S | d p mp ||
+Sahitya: Sri ga- | na-na,-,tha | sin-dhu- | ra var,-,na ||
+Swara:   r m | pdmp | d p | mgrs ||
+Sahitya: ka-ru- | na-sa,-,ga- | ra ka- | ri-va-da-na ||
 
 # Anupallavi
-Swara:   s r | mg rs | r m | g r s.d
-Sahitya: lam-bo- | da-ra la-ku- | mi-ka- | ra am,-,-,ba
-Swara:   s r | m,gr | s r | gr s,
-Sahitya: su-ta | a,-,ma-ra | vi-nu- | ta am,-,ba`,
+Swara:   s r | mg rs | r m | g r s.d ||
+Sahitya: lam-bo- | da-ra la-ku- | mi-ka- | ra am,-,-,ba ||
+Swara:   s r | m,gr | s r | gr s, ||
+Sahitya: su-ta | a,-,ma-ra | vi-nu- | ta am,-,ba ||`,
   },
   {
     id: 'kriti-vatapi-hamsadhwani',
@@ -571,16 +571,16 @@ Sahitya: su-ta | a,-,ma-ra | vi-nu- | ta am,-,ba`,
     tempo: 78,
     script: 'roman',
     text: `# Pallavi
-Swara:   p,gr | s,.n.p | s,rg | r,s, | g,p, | n,pg | rsrg | rs .n.p
-Sahitya: Va,ta,- | pi, ga-na- | pa,tim, | bha,je, | ham, va,- | ra,nam, | va-ra-pra- | dam sri,,
+Swara:   p,gr | s,.n.p | s,rg | r,s, | g,p, | n,pg | rsrg | rs .n.p ||
+Sahitya: Va,ta,- | pi, ga-na- | pa,tim, | bha,je, | ham, va,- | ra,nam, | va-ra-pra- | dam sri,, ||
 
 # Anupallavi
-Swara:   p,p, | p,gp | n,n, | S, np | S,RG | R Snp | gpnS | R Snp
-Sahitya: Bhu,ta,- | di,sam,- | se,vi,- | ta, cha-ra- | nam,bhu,- | ta bhau,ti- | ka-pra-pan- | cha bha-ra-nam
+Swara:   p,p, | p,gp | n,n, | S, np | S,RG | R Snp | gpnS | R Snp ||
+Sahitya: Bhu,ta,- | di,sam,- | se,vi,- | ta, cha-ra- | nam,bhu,- | ta bhau,ti- | ka-pra-pan- | cha bha-ra-nam ||
 
 # Charanam
-Swara:   p,gp | n,pg | r,gp | grs, | gpnS | R,Sn | pgrs | rgpn
-Sahitya: Pu,ra, | kum,bha, | sam,bha-va | mu-ni-va-ra | pra,pu,- | ji,tam, | tri-ko-na | ma-dhya-ga-tam`,
+Swara:   p,gp | n,pg | r,gp | grs, | gpnS | R,Sn | pgrs | rgpn ||
+Sahitya: Pu,ra, | kum,bha, | sam,bha-va | mu-ni-va-ra | pra,pu,- | ji,tam, | tri-ko-na | ma-dhya-ga-tam ||`,
   },
   {
     id: 'varnam-telugu-sample',
@@ -592,15 +592,15 @@ Sahitya: Pu,ra, | kum,bha, | sam,bha-va | mu-ni-va-ra | pra,pu,- | ji,tam, | tri
     tempo: 84,
     script: 'telugu',
     text: `# పల్లవి
-Swara:   గగరి, | ససరిరి | గగరిస | రిగపగ | ప,దప | స̇, దప | గదపగ | రిసరిగ
-Sahitya: నిన్,ను, | కో,రి, | యున్,న, | ను,రా, | ని,ఖి,- | ల, లో,- | క,నా,- | య,కా,
+Swara:   గగరి, | ససరిరి | గగరిస | రిగపగ | ప,దప | స̇, దప | గదపగ | రిసరిగ ||
+Sahitya: నిన్,ను, | కో,రి, | యున్,న, | ను,రా, | ని,ఖి,- | ల, లో,- | క,నా,- | య,కా, ||
 
 # అనుపల్లవి
-Swara:   ప,ప, | గపదప | స̇,స̇, | దస̇రి̇గ̇ | రి̇స̇ దస̇ | రి̇స̇ దప | గదపగ | రిసరిగ
-Sahitya: నన్,ను, | పా,లిం, | ప,స, | మ,య, | ము,రా, నా,మే,- | ల,జే,- | సి,నా,
+Swara:   ప,ప, | గపదప | స̇,స̇, | దస̇రి̇గ̇ | రి̇స̇ దస̇ | రి̇స̇ దప | గదపగ | రిసరిగ ||
+Sahitya: నన్,ను, | పా,లిం, | ప,స, | మ,య, | ము,రా, నా,మే,- | ల,జే,- | సి,నా, ||
 
 # చరణం
-Swara:   ప,దప | గ,పగ | రిసరిగ | ప,ద, | స̇,దప | గ,పగ | రి,స, | ద̣సరిగ
-Sahitya: సన్,ను,- | తాం,గ, | శ్రీ,ని,- | వా,స, | నన్,ను, | క,రు,- | ణిం,చు,- | రా,,,`,
+Swara:   ప,దప | గ,పగ | రిసరిగ | ప,ద, | స̇,దప | గ,పగ | రి,స, | ద̣సరిగ ||
+Sahitya: సన్,ను,- | తాం,గ, | శ్రీ,ని,- | వా,స, | నన్,ను, | క,రు,- | ణిం,చు,- | రా,,, ||`,
   },
 ];

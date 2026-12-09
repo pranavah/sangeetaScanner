@@ -765,17 +765,40 @@ export function generateBlankTalaTemplate({
   sectionName = '',
 } = {}) {
   const tala = TALAS[talaId] || TALAS.adi;
-  const subBeats = Math.max(1, Math.min(8, Number(kaala) || 1));
+  const numericKaala = Number(kaala) || 1;
   const count = Math.max(1, Math.min(8, Number(avartanams) || 1));
 
-  const swaraUnit = subBeats === 1 ? ',' : `(${','.repeat(subBeats)})`;
-  const sahityaUnit = Array.from({ length: subBeats }, () => '-').join(' ');
+  let swaraAngas;
+  let sahityaAngas;
 
-  const swaraAngas = tala.angas.map((a) => Array.from({ length: a.count }, () => swaraUnit).join(' '));
-  const sahityaAngas = tala.angas.map((a) => Array.from({ length: a.count }, () => sahityaUnit).join(' '));
+  if (numericKaala <= 0.5) {
+    // Vilamba Kaalam (0.5x = 1 swara per 2 beats, grouped visually by 2-beat sustains)
+    swaraAngas = tala.angas.map((a) => {
+      const slots = [];
+      for (let b = 0; b < a.count; b += 2) {
+        if (b + 1 < a.count) slots.push(', ,');
+        else slots.push(',');
+      }
+      return slots.join('  ');
+    });
+    sahityaAngas = tala.angas.map((a) => {
+      const slots = [];
+      for (let b = 0; b < a.count; b += 2) {
+        if (b + 1 < a.count) slots.push('-,-');
+        else slots.push('-');
+      }
+      return slots.join('  ');
+    });
+  } else {
+    const subBeats = Math.max(1, Math.min(8, Math.round(numericKaala)));
+    const swaraUnit = subBeats === 1 ? ',' : `(${','.repeat(subBeats)})`;
+    const sahityaUnit = Array.from({ length: subBeats }, () => '-').join(' ');
+    swaraAngas = tala.angas.map((a) => Array.from({ length: a.count }, () => swaraUnit).join(' '));
+    sahityaAngas = tala.angas.map((a) => Array.from({ length: a.count }, () => sahityaUnit).join(' '));
+  }
 
-  const swaraLine = `Swara:   ${swaraAngas.join(' | ')}`;
-  const sahityaLine = `Sahitya: ${sahityaAngas.join(' | ')}`;
+  const swaraLine = `Swara:   ${swaraAngas.join(' | ')} ||`;
+  const sahityaLine = `Sahitya: ${sahityaAngas.join(' | ')} ||`;
 
   const lines = [];
   if (sectionName) {
@@ -786,6 +809,56 @@ export function generateBlankTalaTemplate({
     lines.push(sahityaLine);
   }
   return lines.join('\n');
+}
+
+/**
+ * Append a new line block (Swara + Sahitya) to the end of a specific section in composition text.
+ * Creates the section if it does not exist yet.
+ */
+export function appendLineToSection(text, sectionTitle, lineBlock) {
+  const rawLines = (text || '').split(/\r?\n/);
+  const targetClean = (sectionTitle || '').replace(/^#+\s*/, '').trim().toLowerCase();
+  if (!targetClean) {
+    const trimmed = (text || '').trimEnd();
+    return trimmed ? `${trimmed}\n${lineBlock}` : lineBlock;
+  }
+
+  let sectionStartIdx = -1;
+  let nextSectionIdx = rawLines.length;
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const heading = detectSectionHeading(rawLines[i]);
+    if (!heading) continue;
+    const hClean = heading.title.trim().toLowerCase();
+    if (sectionStartIdx === -1) {
+      if (hClean === targetClean || hClean.startsWith(targetClean) || targetClean.startsWith(hClean)) {
+        sectionStartIdx = i;
+      }
+    } else {
+      nextSectionIdx = i;
+      break;
+    }
+  }
+
+  if (sectionStartIdx === -1) {
+    const trimmed = (text || '').trimEnd();
+    const block = `# ${sectionTitle}\n${lineBlock}`;
+    return trimmed ? `${trimmed}\n\n${block}` : block;
+  }
+
+  // Find last non-empty line within [sectionStartIdx .. nextSectionIdx - 1]
+  let insertAfter = sectionStartIdx;
+  for (let i = nextSectionIdx - 1; i > sectionStartIdx; i--) {
+    if (rawLines[i].trim() !== '') {
+      insertAfter = i;
+      break;
+    }
+  }
+
+  const before = rawLines.slice(0, insertAfter + 1);
+  const after = rawLines.slice(insertAfter + 1);
+  const blockLines = lineBlock.split(/\r?\n/);
+  return [...before, ...blockLines, ...after].join('\n');
 }
 
 /**

@@ -25,10 +25,12 @@
 
       <div class="header-actions">
         <label class="preset-picker">
-          <span>Repository</span>
+          <span>Repertoire</span>
           <select id="sampleSelect" aria-label="Load Carnatic composition"></select>
         </label>
+        <button id="newPieceBtn" class="btn btn-secondary btn-sm" title="Create a new blank Carnatic script">+ New Script</button>
         <button id="saveLocalBtn" class="btn btn-ghost btn-sm" title="Save current piece to browser library">Save</button>
+        <button id="deleteSavedBtn" class="btn btn-ghost btn-sm" title="Delete saved custom script" hidden>Delete</button>
         <button id="exportJsonBtn" class="btn btn-ghost btn-sm" title="Export composition JSON">Export</button>
       </div>
     </header>
@@ -190,7 +192,8 @@
                 <label>
                   <span>Taala Kaala</span>
                   <select id="editorKaalaSelect">
-                    <option value="1">1st Kaalam (1/beat)</option>
+                    <option value="0.5">Vilamba Kaalam (0.5x — 1/2 beats)</option>
+                    <option value="1" selected>1st Kaalam (1/beat)</option>
                     <option value="2">2nd Kaalam (2/beat)</option>
                     <option value="3">Tishra (3/beat)</option>
                     <option value="4">3rd Kaalam (4/beat)</option>
@@ -208,16 +211,17 @@
                 <label>
                   <span>Section</span>
                   <select id="editorSectionSelect">
-                    <option value="">(Swara/Sahitya Pair)</option>
-                    <option value="Pallavi">Pallavi</option>
+                    <option value="Pallavi" selected>Pallavi</option>
                     <option value="Anupallavi">Anupallavi</option>
                     <option value="Muktayi Swaram">Muktayi Swaram</option>
                     <option value="Charanam">Charanam</option>
                     <option value="Ettugada Swaram 1">Ettugada Swaram 1</option>
                     <option value="Chittaswaram">Chittaswaram</option>
+                    <option value="">(Pair Only)</option>
                   </select>
                 </label>
-                <button type="button" id="insertBlankTalaBtn" class="btn btn-sm btn-secondary">+ Blank Tala Format</button>
+                <button type="button" id="addLineToSectionBtn" class="btn btn-sm btn-secondary" title="Add another blank line to the chosen section (Pallavi, Anupallavi, Charanam, etc.)">+ Add Line to Section</button>
+                <button type="button" id="insertBlankTalaBtn" class="btn btn-sm btn-outline">+ Blank At Cursor</button>
                 <button type="button" id="toggleBeatGridBtn" class="btn btn-sm btn-outline">Quick-Fill Beat Grid</button>
                 <button type="button" id="autoAlignSahityaBtn" class="btn btn-sm btn-outline" title="Adjust Sahitya word spacing to match spaces in Swara">Align Sahitya ↔ Swara Spaces</button>
               </div>
@@ -279,6 +283,7 @@
                 <button type="button" id="convertScriptBtn" class="btn btn-secondary btn-sm">Convert Script</button>
               </div>
               <div class="editor-apply-group">
+                <button type="button" id="saveEditorBtn" class="btn btn-secondary btn-sm">💾 Save Script</button>
                 <button type="button" id="applyToPlayerBtn" class="btn btn-primary">Apply &amp; Open Player →</button>
               </div>
             </div>

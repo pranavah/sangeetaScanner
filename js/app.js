@@ -10,6 +10,7 @@ import {
 } from './carnatic-data.js';
 import {
   alignSwaraAndSahitya,
+  appendLineToSection,
   autoAlignSahityaToSwaraText,
   extractSahityaWords,
   formatSwaraBaseDisplay,
@@ -63,7 +64,9 @@ class SangeetaApp {
       tabPanels: document.querySelectorAll('.tab-panel'),
 
       sampleSelect: document.getElementById('sampleSelect'),
+      newPieceBtn: document.getElementById('newPieceBtn'),
       saveLocalBtn: document.getElementById('saveLocalBtn'),
+      deleteSavedBtn: document.getElementById('deleteSavedBtn'),
       exportJsonBtn: document.getElementById('exportJsonBtn'),
 
       // Perform view
@@ -97,6 +100,7 @@ class SangeetaApp {
       editorKaalaSelect: document.getElementById('editorKaalaSelect'),
       editorAvartanamSelect: document.getElementById('editorAvartanamSelect'),
       editorSectionSelect: document.getElementById('editorSectionSelect'),
+      addLineToSectionBtn: document.getElementById('addLineToSectionBtn'),
       insertBlankTalaBtn: document.getElementById('insertBlankTalaBtn'),
       toggleBeatGridBtn: document.getElementById('toggleBeatGridBtn'),
       autoAlignSahityaBtn: document.getElementById('autoAlignSahityaBtn'),
@@ -111,6 +115,7 @@ class SangeetaApp {
       notationTextarea: document.getElementById('notationTextarea'),
       convertTargetScript: document.getElementById('convertTargetScript'),
       convertScriptBtn: document.getElementById('convertScriptBtn'),
+      saveEditorBtn: document.getElementById('saveEditorBtn'),
       applyToPlayerBtn: document.getElementById('applyToPlayerBtn'),
       previewSectionCount: document.getElementById('previewSectionCount'),
       editorLivePreview: document.getElementById('editorLivePreview'),
@@ -167,7 +172,74 @@ class SangeetaApp {
 
     this.library = this.loadLibrary();
     this.populateSampleDropdown(entry.id);
+    this.updateDeleteButtonVisibility();
     this.flashButton(this.dom.saveLocalBtn, 'Saved ✓');
+    if (this.dom.saveEditorBtn) this.flashButton(this.dom.saveEditorBtn, 'Saved ✓');
+  }
+
+  createNewScript() {
+    const newId = `custom-${Date.now()}`;
+    const talaId = this.state.tala || 'adi';
+    const kaala = Number(this.dom.editorKaalaSelect?.value) || 1;
+    const starterText = generateBlankTalaTemplate({
+      talaId,
+      kaala,
+      avartanams: 1,
+      sectionName: 'Pallavi',
+    });
+    this.loadPieceIntoState({
+      id: newId,
+      title: 'New Carnatic Script',
+      composer: '',
+      form: this.state.form || 'varnam',
+      raga: this.state.raga || 'mohanam',
+      tala: talaId,
+      tempo: this.state.tempo || 84,
+      script: this.state.editScript || 'roman',
+      text: starterText,
+    });
+    this.switchTab('editor');
+    this.dom.editTitleInput.focus();
+    this.dom.editTitleInput.select();
+  }
+
+  deleteCurrentSavedScript() {
+    const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const filtered = existing.filter((p) => p.id !== this.state.pieceId);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+    this.library = this.loadLibrary();
+    this.populateSampleDropdown(this.library[0].id);
+    this.loadPieceIntoState(this.library[0]);
+  }
+
+  updateDeleteButtonVisibility() {
+    if (!this.dom.deleteSavedBtn) return;
+    const isBuiltIn = SAMPLE_COMPOSITIONS.some((c) => c.id === this.state.pieceId);
+    let hasSavedOverride = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      hasSavedOverride = saved.some((p) => p.id === this.state.pieceId);
+    } catch {
+      hasSavedOverride = false;
+    }
+    this.dom.deleteSavedBtn.hidden = isBuiltIn && !hasSavedOverride;
+  }
+
+  addLineToTargetSection(sectionName) {
+    const kaala = Number(this.dom.editorKaalaSelect.value) || 1;
+    const avartanams = Number(this.dom.editorAvartanamSelect.value) || 1;
+    const lineBlock = generateBlankTalaTemplate({
+      talaId: this.dom.editorTalaSelect.value || this.state.tala,
+      kaala,
+      avartanams,
+      sectionName: '',
+    });
+    this.dom.notationTextarea.value = appendLineToSection(
+      this.dom.notationTextarea.value,
+      sectionName,
+      lineBlock
+    );
+    this.onEditorInput();
   }
 
   flashButton(btn, msg) {
@@ -262,6 +334,7 @@ class SangeetaApp {
     this.reparseAndBuildPlan(true);
     this.renderVirtualSwaraKeypad();
     this.renderQuickBeatGrid();
+    this.updateDeleteButtonVisibility();
   }
 
   reparseAndBuildPlan(resetConfig = false) {
@@ -377,12 +450,25 @@ class SangeetaApp {
           ? `${scriptSecBase}${numMatch ? ' ' + numMatch[1] : ''}`
           : transliterateSahityaText(sec.title, scriptId);
       head.innerHTML = `<span class="notation-section-title">${this.escapeHtml(displayTitle)}</span><span class="notation-section-kind">${sec.kind.replace('_', ' ')}</span>`;
+      if (!interactive) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn btn-xs btn-outline';
+        addBtn.textContent = '+ Add Line';
+        addBtn.title = `Add another line to ${sec.title}`;
+        addBtn.addEventListener('click', () => this.addLineToTargetSection(sec.title));
+        head.appendChild(addBtn);
+      }
       secEl.appendChild(head);
 
       sec.lines.forEach((lineObj, lineIdx) => {
         const row = document.createElement('div');
         row.className = 'notation-line-row';
         const aligned = alignSwaraAndSahitya(lineObj);
+        const endsWithDoubleBar =
+          aligned.length > 0 &&
+          aligned[aligned.length - 1].type === 'bar' &&
+          aligned[aligned.length - 1].symbol === '||';
 
         aligned.forEach((item, tokIdx) => {
           if (item.type === 'bar') {
@@ -436,6 +522,18 @@ class SangeetaApp {
 
           row.appendChild(cell);
         });
+
+        if (aligned.length > 0 && !endsWithDoubleBar) {
+          const lastEl = row.lastElementChild;
+          if (lastEl && lastEl.classList.contains('bar-cell')) {
+            lastEl.textContent = '||';
+          } else {
+            const endBar = document.createElement('span');
+            endBar.className = 'bar-cell';
+            endBar.textContent = '||';
+            row.appendChild(endBar);
+          }
+        }
 
         secEl.appendChild(row);
       });
@@ -528,9 +626,9 @@ class SangeetaApp {
         <div class="flow-check">
           <span>Trikala Speeds:</span>
           <div style="display:flex;gap:10px;">
-            ${[1, 2, 4]
+            ${[0.5, 1, 2, 4]
               .map(
-                (s) => `<label><input type="checkbox" data-trikala-spd="${s}" ${spds.includes(s) ? 'checked' : ''} /> ${s}x</label>`
+                (s) => `<label><input type="checkbox" data-trikala-spd="${s}" ${spds.includes(s) ? 'checked' : ''} /> ${s === 0.5 ? '0.5x (Vilamba)' : `${s}x`}</label>`
               )
               .join('')}
           </div>
@@ -538,8 +636,8 @@ class SangeetaApp {
         <div class="flow-check">
           <span>Progression Order:</span>
           <select id="optTrikalaScope">
-            <option value="per_section" ${this.perfConfig.trikalaScope === 'per_section' ? 'selected' : ''}>Each Exercise 1x→2x→4x</option>
-            <option value="whole_piece" ${this.perfConfig.trikalaScope === 'whole_piece' ? 'selected' : ''}>Full Set 1x, then 2x, then 4x</option>
+            <option value="per_section" ${this.perfConfig.trikalaScope === 'per_section' ? 'selected' : ''}>Each Exercise Selected Speeds</option>
+            <option value="whole_piece" ${this.perfConfig.trikalaScope === 'whole_piece' ? 'selected' : ''}>Full Set per Speed</option>
           </select>
         </div>
       `;
@@ -576,6 +674,7 @@ class SangeetaApp {
           <button type="button" class="rep-inc" title="Increase repeats">+</button>
         </div>
         <select class="sec-speed-sel" aria-label="Speed for ${this.escapeHtml(sec.title)}">
+          <option value="0.5" ${speed === 0.5 ? 'selected' : ''}>0.5x (Vilamba)</option>
           <option value="1" ${speed === 1 ? 'selected' : ''}>1x</option>
           <option value="2" ${speed === 2 ? 'selected' : ''}>2x</option>
           <option value="4" ${speed === 4 ? 'selected' : ''}>4x</option>
@@ -613,7 +712,12 @@ class SangeetaApp {
       if (step.stepIndex === this.activeStepIdx) li.classList.add('active-step');
 
       const roleText = step.roleLabel ? ` · ${step.roleLabel}` : '';
-      const spdText = step.speedMultiplier > 1 ? ` (${step.speedMultiplier}x)` : '';
+      const spdText =
+        step.speedMultiplier === 0.5
+          ? ' (0.5x Vilamba)'
+          : step.speedMultiplier > 1
+            ? ` (${step.speedMultiplier}x)`
+            : '';
       li.innerHTML = `
         <span>${this.escapeHtml(step.sectionTitle)} <em>(${step.repeatNumber}/${step.totalRepeats})${spdText}</em></span>
         <span style="color:var(--text-muted);font-size:0.74rem;">${this.escapeHtml(roleText.replace(/^ · /, ''))}</span>
@@ -690,7 +794,9 @@ class SangeetaApp {
   renderQuickBeatGrid() {
     if (!this.dom.quickBeatGrid) return;
     const tala = TALAS[this.dom.editorTalaSelect.value || this.state.tala] || TALAS.adi;
-    const kaala = Math.max(1, Number(this.dom.editorKaalaSelect.value) || 1);
+    const rawKaala = Number(this.dom.editorKaalaSelect.value) || 1;
+    const isVilamba = rawKaala <= 0.5;
+    const kaala = isVilamba ? 1 : Math.max(1, Math.round(rawKaala));
     const grid = this.dom.quickBeatGrid;
     grid.innerHTML = '';
 
@@ -705,17 +811,23 @@ class SangeetaApp {
       lbl.textContent = `${anga.type} (${anga.symbol})`;
       angaEl.appendChild(lbl);
 
-      for (let b = 0; b < anga.count; b++) {
+      const step = isVilamba ? 2 : 1;
+      for (let b = 0; b < anga.count; b += step) {
         const box = document.createElement('div');
         box.className = 'beat-cell-box';
-        const swPlaceholder = kaala === 1 ? ',' : Array.from({ length: kaala }, () => ',').join(' ');
-        const saPlaceholder = Array.from({ length: kaala }, () => '-').join(' ');
+        const span = isVilamba && b + 1 < anga.count ? 2 : 1;
+        const swPlaceholder = isVilamba
+          ? (span === 2 ? ', ,' : ',')
+          : (kaala === 1 ? ',' : Array.from({ length: kaala }, () => ',').join(' '));
+        const saPlaceholder = isVilamba
+          ? (span === 2 ? '-,-' : '-')
+          : Array.from({ length: kaala }, () => '-').join(' ');
         box.innerHTML = `
-          <input type="text" class="sw-in" data-beat="${beatNum}" placeholder="${swPlaceholder}" aria-label="Beat ${beatNum} Swara" />
-          <input type="text" class="sah-in" data-beat="${beatNum}" placeholder="${saPlaceholder}" aria-label="Beat ${beatNum} Sahitya" />
+          <input type="text" class="sw-in" data-beat="${beatNum}" data-span="${span}" placeholder="${swPlaceholder}" aria-label="Beat ${beatNum} Swara" />
+          <input type="text" class="sah-in" data-beat="${beatNum}" data-span="${span}" placeholder="${saPlaceholder}" aria-label="Beat ${beatNum} Sahitya" />
         `;
         angaEl.appendChild(box);
-        beatNum++;
+        beatNum += span;
       }
 
       grid.appendChild(angaEl);
@@ -723,7 +835,9 @@ class SangeetaApp {
   }
 
   insertQuickBeatGridToEditor() {
-    const kaala = Math.max(1, Number(this.dom.editorKaalaSelect.value) || 1);
+    const rawKaala = Number(this.dom.editorKaalaSelect.value) || 1;
+    const isVilamba = rawKaala <= 0.5;
+    const kaala = isVilamba ? 1 : Math.max(1, Math.round(rawKaala));
     const sectionName = this.dom.editorSectionSelect.value;
     const angaEls = Array.from(this.dom.quickBeatGrid.querySelectorAll('.beat-anga-group'));
     const swAngas = [];
@@ -734,24 +848,37 @@ class SangeetaApp {
       const saInputs = Array.from(angaEl.querySelectorAll('.sah-in'));
 
       const swTokens = swInputs.map((inp) => {
-        const val = inp.value.trim() || (kaala === 1 ? ',' : ','.repeat(kaala));
+        const span = Number(inp.dataset.span) || 1;
+        const raw = inp.value.trim();
+        if (isVilamba) {
+          if (!raw) return span === 2 ? ', ,' : ',';
+          if (span === 2 && !raw.includes(',') && !raw.includes(' ')) return `${raw} ,`;
+          return raw;
+        }
+        const val = raw || (kaala === 1 ? ',' : ','.repeat(kaala));
         if (kaala > 1 && !val.startsWith('(')) return `(${val})`;
         return val;
       });
       const saTokens = saInputs.map((inp) => {
+        const span = Number(inp.dataset.span) || 1;
         const val = inp.value.trim();
+        if (isVilamba) {
+          if (!val) return span === 2 ? '-,-' : '-';
+          if (span === 2 && !val.includes(',') && !val.includes('.') && !val.includes(' ')) return `${val},`;
+          return val;
+        }
         if (val) return val;
         return Array.from({ length: kaala }, () => '-').join(' ');
       });
 
-      swAngas.push(swTokens.join(' '));
-      saAngas.push(saTokens.join(' '));
+      swAngas.push(swTokens.join(isVilamba ? '  ' : ' '));
+      saAngas.push(saTokens.join(isVilamba ? '  ' : ' '));
     }
 
     const block = [
       sectionName ? `# ${sectionName}` : null,
-      `Swara:   ${swAngas.join(' | ')}`,
-      `Sahitya: ${saAngas.join(' | ')}`,
+      `Swara:   ${swAngas.join(' | ')} ||`,
+      `Sahitya: ${saAngas.join(' | ')} ||`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -817,7 +944,12 @@ class SangeetaApp {
       const found = this.library.find((p) => p.id === e.target.value);
       if (found) this.loadPieceIntoState(found);
     });
+    this.dom.newPieceBtn.addEventListener('click', () => this.createNewScript());
     this.dom.saveLocalBtn.addEventListener('click', () => this.saveToLibrary());
+    this.dom.deleteSavedBtn.addEventListener('click', () => this.deleteCurrentSavedScript());
+    if (this.dom.saveEditorBtn) {
+      this.dom.saveEditorBtn.addEventListener('click', () => this.saveToLibrary());
+    }
     this.dom.exportJsonBtn.addEventListener('click', () => {
       const data = {
         ...this.state,
@@ -869,6 +1001,10 @@ class SangeetaApp {
       this.renderQuickBeatGrid();
     });
     this.dom.editorKaalaSelect.addEventListener('change', () => this.renderQuickBeatGrid());
+    this.dom.addLineToSectionBtn.addEventListener('click', () => {
+      const targetSec = this.dom.editorSectionSelect.value || 'Pallavi';
+      this.addLineToTargetSection(targetSec);
+    });
     this.dom.insertBlankTalaBtn.addEventListener('click', () => {
       const tpl = generateBlankTalaTemplate({
         talaId: this.dom.editorTalaSelect.value,
@@ -916,9 +1052,9 @@ class SangeetaApp {
       btn.addEventListener('click', () => {
         const label = btn.dataset.insertSection;
         if (label === 'SwaraSahityaPair') {
-          this.insertAtCursor('\nSwara:   s r g m | p d n S\nSahitya: - - - - | - - - -\n');
+          this.insertAtCursor('\nSwara:   s r g m | p d | n S ||\nSahitya: - - - - | - - | - - ||\n');
         } else {
-          this.insertAtCursor(`\n# ${label}\nSwara:   \nSahitya: \n`);
+          this.addLineToTargetSection(label);
         }
       });
     });
@@ -1014,7 +1150,12 @@ class SangeetaApp {
 
     this.audio.onStepChange = (step) => {
       this.activeStepIdx = step.stepIndex;
-      const spd = step.speedMultiplier > 1 ? ` · ${step.speedMultiplier}x Speed` : '';
+      const spd =
+        step.speedMultiplier === 0.5
+          ? ' · 0.5x Vilamba'
+          : step.speedMultiplier > 1
+            ? ` · ${step.speedMultiplier}x Speed`
+            : '';
       const role = step.roleLabel ? ` (${step.roleLabel})` : '';
       this.dom.currentStepLabel.textContent = `Step ${step.stepIndex + 1}/${this.plan.length}: ${step.sectionTitle} [${step.repeatNumber}/${step.totalRepeats}]${spd}${role}`;
 

@@ -21,6 +21,7 @@
       tokenizeSwaraLine,
       parseCompositionText,
       alignSwaraAndSahitya,
+      appendLineToSection,
       autoAlignSahityaToSwaraText,
       extractSahityaWords,
       generateBlankTalaTemplate,
@@ -225,7 +226,23 @@
     const blankAdi1 = generateBlankTalaTemplate({ talaId: 'adi', kaala: 1, sectionName: 'Pallavi' });
     assert(blankAdi1.includes('# Pallavi') && blankAdi1.includes(', , , , | , , | , ,') && blankAdi1.includes('- - - - | - - | - -'), 'Adi 1st Kaalam blank template matches 4|2|2 angas');
     const blankAdi2 = generateBlankTalaTemplate({ talaId: 'adi', kaala: 2 });
-    assert(blankAdi2.includes('(,,) (,,) (,,) (,,) | (,,) (,,) | (,,) (,,)'), 'Adi 2nd Kaalam blank template groups 2/beat');
+    assert(blankAdi2.includes('(,,) (,,) (,,) (,,) | (,,) (,,) | (,,) (,,) ||'), 'Adi 2nd Kaalam blank template groups 2/beat and ends with ||');
+
+    // 13. || line endings, multi-line sections, and Vilamba Kaalam (0.5x)
+    assert(blankAdi1.split('\n').slice(1).every((l) => l.trim().endsWith('||')), 'All generated template lines end with ||');
+    const blankVilamba = generateBlankTalaTemplate({ talaId: 'adi', kaala: 0.5, sectionName: 'Pallavi' });
+    assert(blankVilamba.includes(', ,  , , | , , | , , ||') && blankVilamba.includes('-,-  -,- | -,- | -,- ||'), 'Vilamba Kaalam blank template formats 2-beat pairs ending with ||');
+
+    const baseComp = '# Pallavi\nSwara: s r g m | p d | n S ||\nSahitya: a b c d | e f | g h ||\n\n# Anupallavi\nSwara: S n d p | m g | r s ||';
+    const withAddedPallavi = appendLineToSection(baseComp, 'Pallavi', 'Swara: S R G M | P D | N S ||');
+    const addedSecs = parseCompositionText(withAddedPallavi);
+    assertEq(addedSecs[0].lines.length, 2, 'appendLineToSection adds a 2nd line to Pallavi');
+    assertEq(addedSecs[1].lines.length, 1, 'appendLineToSection leaves Anupallavi intact');
+
+    const vilambaCfg = createDefaultPerformanceConfig('geetham', addedSecs);
+    vilambaCfg.sectionSpeeds[addedSecs[0].id] = 0.5;
+    const vilambaPlan = buildPerformancePlan(addedSecs, vilambaCfg);
+    assertEq(vilambaPlan[0].events[0].beatDuration, 2, 'Vilamba Kaalam (0.5x) gives 2 beats per swara');
 
     const summary = `Total: ${passed + failed} | Passed: ${passed} | Failed: ${failed}`;
     const el = document.getElementById('results');
