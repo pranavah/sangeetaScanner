@@ -32,6 +32,18 @@
         <button id="saveLocalBtn" class="btn btn-ghost btn-sm" title="Save current piece to browser library">Save</button>
         <button id="deleteSavedBtn" class="btn btn-ghost btn-sm" title="Delete saved custom script" hidden>Delete</button>
         <button id="exportJsonBtn" class="btn btn-ghost btn-sm" title="Export composition JSON">Export</button>
+        <div class="appearance-controls" aria-label="Display color scheme and light/dark mode">
+          <span class="theme-swatch" id="themeSwatch" aria-hidden="true"></span>
+          <label class="appearance-label">
+            <span>Palette</span>
+            <select id="colorSchemeSelect" aria-label="Color scheme"></select>
+          </label>
+          <label class="appearance-label">
+            <span>Mode</span>
+            <select id="colorModeSelect" aria-label="Light or dark mode"></select>
+          </label>
+          <span class="theme-mode-pill" id="themeStatusBadge">System</span>
+        </div>
         <a href="./help.html" class="btn btn-outline btn-sm" title="Roman to Kannada & Indic Script Conversion Guide">❓ Script Help</a>
       </div>
     </header>
@@ -209,10 +221,11 @@
 
             <!-- Rule Banner -->
             <div class="convention-banner">
-              <strong>Typing &amp; Deergha Rules:</strong>
+              <strong>Rules:</strong>
               <span><code>s r g m p d n</code> = Middle · <code>S R G M P D N</code> = Higher (<code>Ṡ</code>) · <code>.s</code>/<code>s.</code> = Lower (<code>Ṣ</code>)</span> ·
-              <span><strong>Deergha (2 beats):</strong> add <code>a</code> or <code>i</code> (<code>ga</code> = <code>g ,</code>, <code>ri</code> = <code>r ,</code>; <code>ga,</code> = <code>g , , ,</code>, <code>ri,</code> = <code>r , , ,</code>)</span> ·
-              <span><strong>Sahitya Continuation:</strong> <code>,</code> or <code>.</code> continues the previous syllable (Violin plays multiple swaras in a single bow!)</span>
+              <span><strong>Deergha:</strong> <code>ga</code> = <code>g ,</code> · <code>ga,</code> = <code>g , , ,</code></span> ·
+              <span><strong>Gamakas:</strong> <code>g~</code> Kampita · <code>g/</code> Jaru ↑ · <code>p\</code> Jaru ↓ · <code>r!</code> Nokku</span> ·
+              <span><strong>Gatis:</strong> <code>3:(s r g)</code> Tisra · <code>5:(s r g m p)</code> Khanda · <code>7:(...)</code> Misra · <code>9:(...)</code> Sankeerna</span>
             </div>
 
             <!-- Taala Kaala Blank Template & Quick-Fill Beat Grid -->
@@ -353,6 +366,16 @@
           <select id="talaSelect"></select>
         </label>
         <label>
+          <span>Taala Kaala</span>
+          <select id="playKaalaSelect" aria-label="Taala Kaala playback speed multiplier">
+            <option value="0.5">0.5x · Vilamba</option>
+            <option value="1" selected>1x · Prathama</option>
+            <option value="2">2x · Dvitiya</option>
+            <option value="3">3x · Tisra (3/beat)</option>
+            <option value="4">4x · Chaturtha</option>
+          </select>
+        </label>
+        <label>
           <span>Shruti (Kattai)</span>
           <select id="kattaiSelect"></select>
         </label>
@@ -367,7 +390,7 @@
         </label>
         <label class="tempo-control">
           <span>Tempo: <strong id="tempoValue">84</strong> BPM</span>
-          <input type="range" id="tempoSlider" min="40" max="180" value="84" />
+          <input type="range" id="tempoSlider" min="40" max="240" value="84" />
         </label>
         <label class="toggle-chip compact">
           <input type="checkbox" id="metronomeToggle" checked />

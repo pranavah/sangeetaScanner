@@ -1,4 +1,5 @@
 :root {
+  /* Default: Sandalwood Dark */
   --bg: #120e0b;
   --surface: #1b1511;
   --surface-2: #241c16;
@@ -8,12 +9,358 @@
   --text-muted: #b8a898;
   --accent: #e59a2c;
   --accent-bright: #f7ba52;
+  --accent-deep: #c97214;
   --accent-soft: rgba(229, 154, 44, 0.16);
+  --accent-border: rgba(229, 154, 44, 0.42);
+  --accent-glow: rgba(229, 154, 44, 0.28);
+  --on-accent: #160f08;
   --kumkum: #d9483b;
   --emerald: #2ea87e;
+  --on-emerald: #071912;
+  --top-bar-bg: linear-gradient(180deg, #211812 0%, #17110d 100%);
+  --transport-bg: rgba(24, 18, 14, 0.96);
+  --ghost-bg: rgba(255, 255, 255, 0.04);
+  --ghost-hover: rgba(255, 255, 255, 0.09);
+  --note-cell-bg: rgba(255, 255, 255, 0.03);
+  --note-grouped-bg: rgba(229, 154, 44, 0.1);
+  --note-sustaining-bg: rgba(229, 154, 44, 0.34);
+  --bow-continued-border: rgba(154, 230, 180, 0.65);
+  --oct-up-color: #fbd38d;
+  --oct-down-color: #9ae6b4;
+  --divider-dashed: rgba(255, 255, 255, 0.1);
+  --code-bg: rgba(0, 0, 0, 0.35);
+  --danger-text: #fca5a5;
+  --danger-border: #ef4444;
   --radius: 12px;
   --font-sans: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Kannada', 'Noto Sans Malayalam', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Kannada', 'Noto Sans Malayalam', monospace;
+}
+
+/* ===== LIGHT MODE BASE TOKENS ===== */
+:root[data-theme="light"] {
+  --bg: #faf5ed;
+  --surface: #ffffff;
+  --surface-2: #f4ece0;
+  --surface-3: #eadecb;
+  --border: #d9c8b2;
+  --text: #221810;
+  --text-muted: #665545;
+  --accent: #b45309;
+  --accent-bright: #92400e;
+  --accent-deep: #d97706;
+  --accent-soft: rgba(180, 83, 9, 0.11);
+  --accent-border: rgba(180, 83, 9, 0.38);
+  --accent-glow: rgba(180, 83, 9, 0.22);
+  --on-accent: #ffffff;
+  --kumkum: #b91c1c;
+  --emerald: #047857;
+  --on-emerald: #ffffff;
+  --top-bar-bg: linear-gradient(180deg, #fffdf9 0%, #f3eadb 100%);
+  --transport-bg: rgba(255, 251, 245, 0.96);
+  --ghost-bg: rgba(34, 24, 16, 0.05);
+  --ghost-hover: rgba(34, 24, 16, 0.11);
+  --note-cell-bg: rgba(34, 24, 16, 0.035);
+  --note-grouped-bg: rgba(180, 83, 9, 0.1);
+  --note-sustaining-bg: rgba(180, 83, 9, 0.22);
+  --bow-continued-border: rgba(4, 120, 87, 0.65);
+  --oct-up-color: #9a3412;
+  --oct-down-color: #047857;
+  --divider-dashed: rgba(34, 24, 16, 0.14);
+  --code-bg: rgba(34, 24, 16, 0.08);
+  --danger-text: #b91c1c;
+  --danger-border: #dc2626;
+}
+
+/* ===== CURATED COLOR SCHEMES (DARK & LIGHT) ===== */
+
+/* 2. Mayura Peacock (Indigo Sapphire & Cyan) */
+:root[data-scheme="peacock"][data-theme="dark"],
+:root[data-scheme="peacock"]:not([data-theme="light"]) {
+  --bg: #0b121c;
+  --surface: #121c2b;
+  --surface-2: #19263a;
+  --surface-3: #22334c;
+  --border: #2c4363;
+  --text: #eaf4fc;
+  --text-muted: #98b4ce;
+  --accent: #38bdf8;
+  --accent-bright: #7dd3fc;
+  --accent-deep: #0284c7;
+  --accent-soft: rgba(56, 189, 248, 0.15);
+  --accent-border: rgba(56, 189, 248, 0.42);
+  --accent-glow: rgba(56, 189, 248, 0.28);
+  --on-accent: #071926;
+  --emerald: #2dd4bf;
+  --on-emerald: #04201c;
+  --top-bar-bg: linear-gradient(180deg, #152236 0%, #0e1725 100%);
+  --transport-bg: rgba(13, 21, 33, 0.96);
+  --note-grouped-bg: rgba(56, 189, 248, 0.11);
+  --note-sustaining-bg: rgba(56, 189, 248, 0.3);
+  --oct-up-color: #7dd3fc;
+  --oct-down-color: #5eead4;
+}
+
+:root[data-scheme="peacock"][data-theme="light"] {
+  --bg: #f0f7fc;
+  --surface: #ffffff;
+  --surface-2: #e4f0fa;
+  --surface-3: #d4e6f6;
+  --border: #bdd4ea;
+  --text: #0f2133;
+  --text-muted: #4b6782;
+  --accent: #0369a1;
+  --accent-bright: #075985;
+  --accent-deep: #0284c7;
+  --accent-soft: rgba(3, 105, 161, 0.1);
+  --accent-border: rgba(3, 105, 161, 0.38);
+  --accent-glow: rgba(3, 105, 161, 0.2);
+  --on-accent: #ffffff;
+  --emerald: #0f766e;
+  --on-emerald: #ffffff;
+  --top-bar-bg: linear-gradient(180deg, #ffffff 0%, #e7f2fb 100%);
+  --transport-bg: rgba(248, 252, 255, 0.96);
+  --ghost-bg: rgba(15, 33, 51, 0.05);
+  --ghost-hover: rgba(15, 33, 51, 0.11);
+  --note-cell-bg: rgba(15, 33, 51, 0.035);
+  --note-grouped-bg: rgba(3, 105, 161, 0.1);
+  --note-sustaining-bg: rgba(3, 105, 161, 0.22);
+  --bow-continued-border: rgba(15, 118, 110, 0.65);
+  --oct-up-color: #075985;
+  --oct-down-color: #0f766e;
+  --divider-dashed: rgba(15, 33, 51, 0.14);
+  --code-bg: rgba(15, 33, 51, 0.08);
+}
+
+/* 3. Vani Emerald (Forest Jade & Gold) */
+:root[data-scheme="veena_emerald"][data-theme="dark"],
+:root[data-scheme="veena_emerald"]:not([data-theme="light"]) {
+  --bg: #0b1411;
+  --surface: #12201b;
+  --surface-2: #192b24;
+  --surface-3: #223830;
+  --border: #2c4a3e;
+  --text: #eaf7f1;
+  --text-muted: #98bfb0;
+  --accent: #34d399;
+  --accent-bright: #6ee7b7;
+  --accent-deep: #059669;
+  --accent-soft: rgba(52, 211, 153, 0.15);
+  --accent-border: rgba(52, 211, 153, 0.42);
+  --accent-glow: rgba(52, 211, 153, 0.28);
+  --on-accent: #052016;
+  --emerald: #f59e0b;
+  --on-emerald: #1b1102;
+  --top-bar-bg: linear-gradient(180deg, #14261f 0%, #0e1a15 100%);
+  --transport-bg: rgba(13, 24, 19, 0.96);
+  --note-grouped-bg: rgba(52, 211, 153, 0.11);
+  --note-sustaining-bg: rgba(52, 211, 153, 0.3);
+  --oct-up-color: #fde68a;
+  --oct-down-color: #6ee7b7;
+}
+
+:root[data-scheme="veena_emerald"][data-theme="light"] {
+  --bg: #f1f9f4;
+  --surface: #ffffff;
+  --surface-2: #e4f2ea;
+  --surface-3: #d3e8dc;
+  --border: #b8d8c5;
+  --text: #0f2419;
+  --text-muted: #4b6b59;
+  --accent: #047857;
+  --accent-bright: #065f46;
+  --accent-deep: #059669;
+  --accent-soft: rgba(4, 120, 87, 0.1);
+  --accent-border: rgba(4, 120, 87, 0.38);
+  --accent-glow: rgba(4, 120, 87, 0.2);
+  --on-accent: #ffffff;
+  --emerald: #b45309;
+  --on-emerald: #ffffff;
+  --top-bar-bg: linear-gradient(180deg, #ffffff 0%, #e7f4ec 100%);
+  --transport-bg: rgba(246, 252, 248, 0.96);
+  --ghost-bg: rgba(15, 36, 25, 0.05);
+  --ghost-hover: rgba(15, 36, 25, 0.11);
+  --note-cell-bg: rgba(15, 36, 25, 0.035);
+  --note-grouped-bg: rgba(4, 120, 87, 0.1);
+  --note-sustaining-bg: rgba(4, 120, 87, 0.22);
+  --bow-continued-border: rgba(180, 83, 9, 0.6);
+  --oct-up-color: #9a3412;
+  --oct-down-color: #065f46;
+  --divider-dashed: rgba(15, 36, 25, 0.14);
+  --code-bg: rgba(15, 36, 25, 0.08);
+}
+
+/* 4. Kumkum & Temple Gold (Crimson & Vermilion) */
+:root[data-scheme="kumkum_crimson"][data-theme="dark"],
+:root[data-scheme="kumkum_crimson"]:not([data-theme="light"]) {
+  --bg: #160b0f;
+  --surface: #211117;
+  --surface-2: #2b171f;
+  --surface-3: #371e28;
+  --border: #4d2a38;
+  --text: #fceef2;
+  --text-muted: #c9a1ae;
+  --accent: #fb7185;
+  --accent-bright: #fda4af;
+  --accent-deep: #e11d48;
+  --accent-soft: rgba(251, 113, 133, 0.15);
+  --accent-border: rgba(251, 113, 133, 0.42);
+  --accent-glow: rgba(251, 113, 133, 0.28);
+  --on-accent: #26060f;
+  --emerald: #34d399;
+  --on-emerald: #062116;
+  --top-bar-bg: linear-gradient(180deg, #27131a 0%, #1a0d12 100%);
+  --transport-bg: rgba(26, 13, 18, 0.96);
+  --note-grouped-bg: rgba(251, 113, 133, 0.12);
+  --note-sustaining-bg: rgba(251, 113, 133, 0.3);
+  --oct-up-color: #fde047;
+  --oct-down-color: #fda4af;
+}
+
+:root[data-scheme="kumkum_crimson"][data-theme="light"] {
+  --bg: #fdf3f5;
+  --surface: #ffffff;
+  --surface-2: #f9e6ea;
+  --surface-3: #f2d5dc;
+  --border: #e5bcc7;
+  --text: #2a0f18;
+  --text-muted: #784b59;
+  --accent: #be123c;
+  --accent-bright: #9f1239;
+  --accent-deep: #e11d48;
+  --accent-soft: rgba(190, 18, 60, 0.1);
+  --accent-border: rgba(190, 18, 60, 0.38);
+  --accent-glow: rgba(190, 18, 60, 0.2);
+  --on-accent: #ffffff;
+  --emerald: #047857;
+  --on-emerald: #ffffff;
+  --top-bar-bg: linear-gradient(180deg, #ffffff 0%, #fae8ed 100%);
+  --transport-bg: rgba(255, 249, 250, 0.96);
+  --ghost-bg: rgba(42, 15, 24, 0.05);
+  --ghost-hover: rgba(42, 15, 24, 0.11);
+  --note-cell-bg: rgba(42, 15, 24, 0.035);
+  --note-grouped-bg: rgba(190, 18, 60, 0.1);
+  --note-sustaining-bg: rgba(190, 18, 60, 0.22);
+  --bow-continued-border: rgba(4, 120, 87, 0.65);
+  --oct-up-color: #9f1239;
+  --oct-down-color: #047857;
+  --divider-dashed: rgba(42, 15, 24, 0.14);
+  --code-bg: rgba(42, 15, 24, 0.08);
+}
+
+/* 5. Kamala Lotus (Twilight Plum & Violet) */
+:root[data-scheme="lotus_plum"][data-theme="dark"],
+:root[data-scheme="lotus_plum"]:not([data-theme="light"]) {
+  --bg: #130e19;
+  --surface: #1c1526;
+  --surface-2: #261d34;
+  --surface-3: #312542;
+  --border: #44345c;
+  --text: #f5effc;
+  --text-muted: #b7a6cf;
+  --accent: #c084fc;
+  --accent-bright: #d8b4fe;
+  --accent-deep: #9333ea;
+  --accent-soft: rgba(192, 132, 252, 0.16);
+  --accent-border: rgba(192, 132, 252, 0.42);
+  --accent-glow: rgba(192, 132, 252, 0.28);
+  --on-accent: #1b0a2b;
+  --emerald: #34d399;
+  --on-emerald: #062116;
+  --top-bar-bg: linear-gradient(180deg, #21182e 0%, #16101f 100%);
+  --transport-bg: rgba(21, 15, 29, 0.96);
+  --note-grouped-bg: rgba(192, 132, 252, 0.12);
+  --note-sustaining-bg: rgba(192, 132, 252, 0.3);
+  --oct-up-color: #e9d5ff;
+  --oct-down-color: #86efac;
+}
+
+:root[data-scheme="lotus_plum"][data-theme="light"] {
+  --bg: #f7f3fc;
+  --surface: #ffffff;
+  --surface-2: #efe7fa;
+  --surface-3: #e3d6f5;
+  --border: #d0bde9;
+  --text: #221336;
+  --text-muted: #654f82;
+  --accent: #7e22ce;
+  --accent-bright: #6b21a8;
+  --accent-deep: #9333ea;
+  --accent-soft: rgba(126, 34, 206, 0.1);
+  --accent-border: rgba(126, 34, 206, 0.38);
+  --accent-glow: rgba(126, 34, 206, 0.2);
+  --on-accent: #ffffff;
+  --emerald: #047857;
+  --on-emerald: #ffffff;
+  --top-bar-bg: linear-gradient(180deg, #ffffff 0%, #f1e9fb 100%);
+  --transport-bg: rgba(251, 248, 255, 0.96);
+  --ghost-bg: rgba(34, 19, 54, 0.05);
+  --ghost-hover: rgba(34, 19, 54, 0.11);
+  --note-cell-bg: rgba(34, 19, 54, 0.035);
+  --note-grouped-bg: rgba(126, 34, 206, 0.1);
+  --note-sustaining-bg: rgba(126, 34, 206, 0.22);
+  --bow-continued-border: rgba(4, 120, 87, 0.65);
+  --oct-up-color: #6b21a8;
+  --oct-down-color: #047857;
+  --divider-dashed: rgba(34, 19, 54, 0.14);
+  --code-bg: rgba(34, 19, 54, 0.08);
+}
+
+/* 6. Concert Ink (High Contrast Paper / Slate) */
+:root[data-scheme="monochrome_ink"][data-theme="dark"],
+:root[data-scheme="monochrome_ink"]:not([data-theme="light"]) {
+  --bg: #111317;
+  --surface: #181b21;
+  --surface-2: #21252e;
+  --surface-3: #2b303b;
+  --border: #3b4252;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent: #cbd5e1;
+  --accent-bright: #ffffff;
+  --accent-deep: #94a3b8;
+  --accent-soft: rgba(203, 213, 225, 0.14);
+  --accent-border: rgba(203, 213, 225, 0.4);
+  --accent-glow: rgba(203, 213, 225, 0.24);
+  --on-accent: #0f172a;
+  --emerald: #38bdf8;
+  --on-emerald: #082f49;
+  --top-bar-bg: linear-gradient(180deg, #1c2028 0%, #14171c 100%);
+  --transport-bg: rgba(20, 23, 28, 0.96);
+  --note-grouped-bg: rgba(203, 213, 225, 0.1);
+  --note-sustaining-bg: rgba(203, 213, 225, 0.28);
+  --oct-up-color: #fde68a;
+  --oct-down-color: #93c5fd;
+}
+
+:root[data-scheme="monochrome_ink"][data-theme="light"] {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --accent: #1e293b;
+  --accent-bright: #0f172a;
+  --accent-deep: #334155;
+  --accent-soft: rgba(30, 41, 59, 0.08);
+  --accent-border: rgba(30, 41, 59, 0.35);
+  --accent-glow: rgba(30, 41, 59, 0.18);
+  --on-accent: #ffffff;
+  --emerald: #0369a1;
+  --on-emerald: #ffffff;
+  --top-bar-bg: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  --transport-bg: rgba(255, 255, 255, 0.96);
+  --ghost-bg: rgba(15, 23, 42, 0.05);
+  --ghost-hover: rgba(15, 23, 42, 0.11);
+  --note-cell-bg: rgba(15, 23, 42, 0.035);
+  --note-grouped-bg: rgba(30, 41, 59, 0.08);
+  --note-sustaining-bg: rgba(30, 41, 59, 0.18);
+  --bow-continued-border: rgba(3, 105, 161, 0.65);
+  --oct-up-color: #9a3412;
+  --oct-down-color: #0369a1;
+  --divider-dashed: rgba(15, 23, 42, 0.14);
+  --code-bg: rgba(15, 23, 42, 0.07);
 }
 
 * {
@@ -45,7 +392,7 @@ html, body {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 20px;
-  background: linear-gradient(180deg, #211812 0%, #17110d 100%);
+  background: var(--top-bar-bg);
   border-bottom: 1px solid var(--border);
 }
 
@@ -59,13 +406,13 @@ html, body {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #b45309, #e59a2c);
-  color: #160f08;
+  background: linear-gradient(135deg, var(--accent-deep), var(--accent));
+  color: var(--on-accent);
   font-weight: 700;
   font-size: 1.35rem;
   display: grid;
   place-items: center;
-  box-shadow: 0 2px 10px rgba(229, 154, 44, 0.28);
+  box-shadow: 0 2px 10px var(--accent-glow);
 }
 
 .brand h1 {
@@ -140,11 +487,11 @@ select:focus, input:focus, textarea:focus {
 .btn-block { width: 100%; }
 
 .btn-primary {
-  background: linear-gradient(135deg, #c97214, #e59a2c);
-  color: #160f09;
+  background: linear-gradient(135deg, var(--accent-deep), var(--accent));
+  color: var(--on-accent);
 }
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #d9821f, #f7ba52);
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
 }
 
 .btn-secondary {
@@ -167,21 +514,21 @@ select:focus, input:focus, textarea:focus {
 }
 
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--ghost-bg);
   color: var(--text);
 }
 .btn-ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--ghost-hover);
 }
 
 .btn-play {
   background: var(--emerald);
-  color: #071912;
+  color: var(--on-emerald);
   min-width: 96px;
 }
 .btn-play.playing {
   background: var(--accent);
-  color: #181006;
+  color: var(--on-accent);
 }
 
 .btn-tanpura {
@@ -190,7 +537,7 @@ select:focus, input:focus, textarea:focus {
   color: var(--text-muted);
 }
 .btn-tanpura.active {
-  background: rgba(229, 154, 44, 0.22);
+  background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent-bright);
 }
@@ -335,7 +682,7 @@ select:focus, input:focus, textarea:focus {
 }
 .badge-live.playing {
   background: var(--emerald);
-  color: #062116;
+  color: var(--on-emerald);
 }
 
 .tala-visualizer {
@@ -369,7 +716,7 @@ select:focus, input:focus, textarea:focus {
 
 .tala-beat-dot.active {
   background: var(--accent);
-  color: #160f08;
+  color: var(--on-accent);
   transform: scale(1.14);
 }
 
@@ -390,7 +737,7 @@ select:focus, input:focus, textarea:focus {
 
 .notation-section.active-section {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px rgba(229, 154, 44, 0.35);
+  box-shadow: 0 0 0 1px var(--accent-border);
 }
 
 .notation-section-head {
@@ -435,35 +782,35 @@ select:focus, input:focus, textarea:focus {
   min-width: 34px;
   padding: 5px 6px;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--note-cell-bg);
   border: 1px solid transparent;
   transition: background 0.08s ease, transform 0.08s ease;
 }
 
 .note-cell.grouped {
-  background: rgba(229, 154, 44, 0.08);
-  border-bottom: 2px solid rgba(229, 154, 44, 0.45);
+  background: var(--note-grouped-bg);
+  border-bottom: 2px solid var(--accent-border);
 }
 
 .note-cell.bow-continued {
-  border-bottom: 2px dotted rgba(154, 230, 180, 0.55);
+  border-bottom: 2px dotted var(--bow-continued-border);
 }
 
 .note-cell.active-note {
   background: var(--accent);
-  color: #160f08;
+  color: var(--on-accent);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(229, 154, 44, 0.35);
+  box-shadow: 0 4px 12px var(--accent-glow);
 }
 
 .note-cell.sustaining-origin {
-  background: rgba(229, 154, 44, 0.34);
+  background: var(--note-sustaining-bg);
   border-color: var(--accent);
 }
 
 .note-cell.active-note .swara-glyph,
 .note-cell.active-note .sahitya-syl {
-  color: #160f08;
+  color: var(--on-accent);
 }
 
 .swara-glyph {
@@ -485,10 +832,10 @@ select:focus, input:focus, textarea:focus {
 }
 
 .swara-glyph.oct-up {
-  color: #fbd38d;
+  color: var(--oct-up-color);
 }
 .swara-glyph.oct-down {
-  color: #9ae6b4;
+  color: var(--oct-down-color);
 }
 
 .oct-dot {
@@ -521,14 +868,14 @@ select:focus, input:focus, textarea:focus {
   width: 14px;
   min-width: 14px;
   display: inline-block;
-  border-left: 1px dashed rgba(229, 154, 44, 0.24);
+  border-left: 1px dashed var(--accent-border);
   margin: 4px 2px;
 }
 
 .sahitya-words-bar {
   margin-top: 10px;
   padding-top: 7px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  border-top: 1px dashed var(--divider-dashed);
   font-size: 0.82rem;
   color: var(--text-muted);
   line-height: 1.45;
@@ -645,7 +992,7 @@ select:focus, input:focus, textarea:focus {
   font-weight: 700;
 }
 .stepper button:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--ghost-hover);
 }
 
 .stepper span {
@@ -712,7 +1059,7 @@ select:focus, input:focus, textarea:focus {
 
 .convention-banner {
   background: var(--accent-soft);
-  border: 1px solid rgba(229, 154, 44, 0.35);
+  border: 1px solid var(--accent-border);
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 0.8rem;
@@ -721,7 +1068,7 @@ select:focus, input:focus, textarea:focus {
 }
 
 .convention-banner code {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--code-bg);
   padding: 1px 5px;
   border-radius: 4px;
   color: var(--accent-bright);
@@ -888,8 +1235,8 @@ select:focus, input:focus, textarea:focus {
   color: var(--accent-bright);
 }
 
-.swara-key.oct-up { border-color: rgba(247, 186, 82, 0.35); }
-.swara-key.oct-down { border-color: rgba(46, 168, 126, 0.35); }
+.swara-key.oct-up { border-color: var(--oct-up-color); }
+.swara-key.oct-down { border-color: var(--oct-down-color); }
 
 .notation-textarea {
   width: 100%;
@@ -963,7 +1310,7 @@ select:focus, input:focus, textarea:focus {
   left: 0;
   right: 0;
   z-index: 40;
-  background: rgba(24, 18, 14, 0.96);
+  background: var(--transport-bg);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--border);
   padding: 10px 18px;
@@ -1140,7 +1487,7 @@ select:focus, input:focus, textarea:focus {
 }
 
 .help-table code {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--code-bg);
   padding: 1px 5px;
   border-radius: 4px;
   color: var(--accent-bright);
@@ -1165,7 +1512,7 @@ select:focus, input:focus, textarea:focus {
 }
 
 .help-steps-list code {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--code-bg);
   padding: 1px 5px;
   border-radius: 4px;
   color: var(--accent-bright);
@@ -1205,8 +1552,8 @@ select:focus, input:focus, textarea:focus {
 }
 
 .custom-format-builder {
-  background: rgba(245, 158, 11, 0.05);
-  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
   border-radius: 10px;
   padding: 10px;
   margin-bottom: 12px;
@@ -1264,7 +1611,7 @@ select:focus, input:focus, textarea:focus {
 }
 
 .custom-step-card:hover {
-  border-color: rgba(245, 158, 11, 0.45);
+  border-color: var(--accent-border);
 }
 
 .custom-step-card.dragging {
@@ -1274,7 +1621,7 @@ select:focus, input:focus, textarea:focus {
 
 .custom-step-card.drag-over {
   border-color: var(--accent-bright);
-  background: rgba(245, 158, 11, 0.14);
+  background: var(--accent-soft);
   box-shadow: 0 0 0 1px var(--accent-bright);
 }
 
@@ -1345,6 +1692,88 @@ select:focus, input:focus, textarea:focus {
 }
 
 .step-icon-btn.remove:hover {
-  color: #fca5a5;
-  border-color: #ef4444;
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+
+/* Appearance Controls (Color Scheme & Light/Dark Mode) */
+.appearance-controls {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.appearance-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.appearance-label select {
+  padding: 4px 7px;
+  font-size: 0.78rem;
+  border-radius: 6px;
+}
+
+.theme-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.theme-mode-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-bright);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* Gamaka & Gati Notation Badges */
+.note-cell {
+  position: relative;
+}
+
+.gamaka-mark {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent-bright);
+  margin-left: 1px;
+  vertical-align: super;
+  line-height: 1;
+}
+
+.note-cell.active-note .gamaka-mark,
+.note-cell.active-note .gati-pill-badge {
+  color: var(--on-accent);
+  border-color: var(--on-accent);
+}
+
+.gati-pill-badge {
+  position: absolute;
+  top: -7px;
+  left: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.1;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-bright);
+  pointer-events: none;
 }

@@ -22,6 +22,18 @@
       </div>
 
       <div class="header-actions">
+        <div class="appearance-controls" aria-label="Display color scheme and light/dark mode">
+          <span class="theme-swatch" id="themeSwatch" aria-hidden="true"></span>
+          <label class="appearance-label">
+            <span>Palette</span>
+            <select id="colorSchemeSelect" aria-label="Color scheme"></select>
+          </label>
+          <label class="appearance-label">
+            <span>Mode</span>
+            <select id="colorModeSelect" aria-label="Light or dark mode"></select>
+          </label>
+          <span class="theme-mode-pill" id="themeStatusBadge">System</span>
+        </div>
         <a href="./index.html" class="btn btn-primary btn-sm">← Back to Sangīta Studio</a>
       </div>
     </header>
@@ -38,6 +50,7 @@
             <button type="button" class="btn btn-xs btn-outline" data-help-sample="varnam">Ninnu Kori Sample</button>
             <button type="button" class="btn btn-xs btn-outline" data-help-sample="geetham">Sri Gananatha Sample</button>
             <button type="button" class="btn btn-xs btn-outline" data-help-sample="deergha">Deergha &amp; Bowing Sample</button>
+            <button type="button" class="btn btn-xs btn-outline" data-help-sample="gamaka_gati">Gamakas &amp; Gatis Sample</button>
           </div>
         </div>
 
@@ -219,12 +232,73 @@
         </section>
       </div>
 
-      <!-- 4. Step-by-Step Studio Guide -->
+      <!-- 4. Gamakas & Gatis (Speed Variants) -->
+      <div class="help-two-col">
+        <section class="card">
+          <div class="card-header">
+            <h2>4A. Adding Gamakas (Ornaments) to Swaras</h2>
+          </div>
+          <p class="help-text">
+            Attach a gamaka mark immediately after any Roman or Indian-script swara (before or after octave marks like <code>'</code> or <code>.</code>). Click any note on the sheet or press <strong>Play</strong> to hear the live pitch curve on Veena, Violin, Flute, or Harmonium.
+          </p>
+          <div class="help-table-wrap">
+            <table class="help-table">
+              <thead>
+                <tr>
+                  <th>Syntax</th>
+                  <th>Badge</th>
+                  <th>Gamaka Type</th>
+                  <th>Example (Roman → Kannada)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>~</code></td><td><strong>~</strong></td><td>Kampita (oscillation / vibrato)</td><td><code>g~</code> / <code>R~</code> → <code>ಗ~</code> / <code>ರಿ'~</code></td></tr>
+                <tr><td><code>/</code></td><td><strong>↗</strong></td><td>Eru Jaru (ascending slide up)</td><td><code>g/</code> / <code>p/</code> → <code>ಗ/</code> / <code>ಪ/</code></td></tr>
+                <tr><td><code>\</code></td><td><strong>↘</strong></td><td>Iraku Jaru (descending slide down)</td><td><code>p\</code> / <code>m\</code> → <code>ಪ\</code> / <code>ಮ\</code></td></tr>
+                <tr><td><code>!</code></td><td><strong>ˆ</strong></td><td>Nokku / Spurita (upper grace strike)</td><td><code>r!</code> / <code>d!</code> → <code>ರಿ!</code> / <code>ದ!</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>4B. Gatis (Nadai) &amp; Speed Variants in a Single Line</h2>
+          </div>
+          <p class="help-text">
+            Change speed or Nadai mid-line without splitting sections! Plain parentheses fit all inner notes into <strong>1 beat</strong>, while an explicit prefix like <code>3:(...)</code> or <code>5:(...)</code> locks that exact Gati speed across multiple beats or words in the same line.
+          </p>
+          <div class="help-table-wrap">
+            <table class="help-table">
+              <thead>
+                <tr>
+                  <th>Gati / Speed</th>
+                  <th>1-Beat Group</th>
+                  <th>Multi-Beat Prefix (Same Line)</th>
+                  <th>Subdivision</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Dvitiya (2x)</td><td><code>(s r)</code></td><td><code>2:(s r g m)</code></td><td>2 notes / beat</td></tr>
+                <tr><td>Tisra Gati (3)</td><td><code>(s r g)</code></td><td><code>3:(s r g  m p d)</code> or <code>tisra:(...)</code></td><td>3 notes / beat</td></tr>
+                <tr><td>Chatusra Gati (4)</td><td><code>(s r g m)</code></td><td><code>4:(s r g m  p d n S)</code></td><td>4 notes / beat</td></tr>
+                <tr><td>Khanda Gati (5)</td><td><code>(s r g m p)</code></td><td><code>5:(s r g m p  d n S R G)</code></td><td>5 notes / beat</td></tr>
+                <tr><td>Misra Gati (7)</td><td><code>(s r g m p d n)</code></td><td><code>7:(s r g m p d n)</code></td><td>7 notes / beat</td></tr>
+                <tr><td>Sankeerna Gati (9)</td><td><code>(s r g m p d n S R)</code></td><td><code>9:(s r g m p d n S R)</code></td><td>9 notes / beat</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- 5. Step-by-Step Studio Guide -->
       <section class="card">
         <div class="card-header">
-          <h2>4. How to Convert &amp; Author Songs in Sangīta Studio</h2>
+          <h2>5. How to Convert &amp; Author Songs in Sangīta Studio</h2>
         </div>
         <ol class="help-steps-list">
+          <li><strong>Mix Speed Variants &amp; Gamakas on One Line:</strong> Try combining normal notes, Tisra 3, Khanda 5, and Chatusra 4 in a single Adi Tala line, e.g. <code>Swara: s r~ 3:(g m p) | 5:(p/ d n S R) | (S\ n d p) ||</code>. The top badge (<code>3g</code>, <code>5g</code>, <code>4g</code>) shows every inline speed shift.</li>
+          <li><strong>Switch Taala Kaala Live During Play (Up to 240 BPM):</strong> In the bottom transport bar, pick <strong>Taala Kaala</strong> (<em>0.5x Vilamba</em>, <em>1x Prathama</em>, <em>2x Dvitiya</em>, <em>3x Tisra</em>, or <em>4x Chaturtha</em>) and adjust <strong>Tempo (40–240 BPM)</strong> — the Tala click stays locked to BPM while swaras accelerate into the chosen Kaalam!</li>
           <li><strong>Create or Load a Script:</strong> Click <strong>+ New Script</strong> in the top bar (or pick a composition from <strong>Repertoire</strong>) and open the <strong>✍️ Edit &amp; Scripts</strong> tab.</li>
           <li><strong>Use Taala Kaala Templates for Fast Typing:</strong> Pick your <strong>Taala</strong> (Adi, Rupaka, etc.) and <strong>Taala Kaala</strong> (<em>Vilamba 0.5x</em>, <em>1st Kaalam</em>, <em>2nd Kaalam</em>, <em>Tishra</em>, or <em>3rd Kaalam</em>). Click <strong>+ Add Line to Section</strong> to append lines to <em>Pallavi</em>, <em>Anupallavi</em>, or <em>Charanam</em> (all lines automatically end with <code>||</code>), or use the <strong>Quick-Fill Beat Grid</strong> to Tab through beats.</li>
           <li><strong>Link Swaras &amp; Sahitya with Spaces and Continuations:</strong> Put spaces between word groups in Swaras (e.g. <code>ggr, ssrr</code>) and Sahitya (<code>Nin,nu, ko,ri,</code>) or click <strong>Align Sahitya ↔ Swara Spaces</strong>. Use <code>,</code> or <code>.</code> in Sahitya (e.g. <code>Va . , ta</code>) so Violin plays multiple swaras in a <strong>single bow</strong>.</li>

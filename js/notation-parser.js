@@ -4,6 +4,38 @@ import { transliterateSahityaText } from './indic-transliterator.js';
 const DOT_ABOVE = '\u0307';
 const DOT_BELOW = '\u0323';
 
+export const GAMAKA_DEFS = {
+  kampita: { id: 'kampita', syntax: '~', display: '~', name: 'Kampita (Oscillation)' },
+  jaru_up: { id: 'jaru_up', syntax: '/', display: '↗', name: 'Eru Jaru (Slide Up)' },
+  jaru_down: { id: 'jaru_down', syntax: '\\', display: '↘', name: 'Iraku Jaru (Slide Down)' },
+  nokku: { id: 'nokku', syntax: '!', display: 'ˆ', name: 'Nokku / Spurita (Grace Accent)' },
+};
+
+const GAMAKA_BY_SYNTAX = {
+  '~': 'kampita',
+  '/': 'jaru_up',
+  '\\': 'jaru_down',
+  '!': 'nokku',
+};
+
+export const GATI_DEFS = {
+  2: { id: 'dvitiya', divisor: 2, label: '2x', name: 'Dvitiya (2/beat)' },
+  3: { id: 'tisra', divisor: 3, label: '3g', name: 'Tisra Gati (3/beat)' },
+  4: { id: 'chatusra', divisor: 4, label: '4g', name: 'Chatusra Gati (4/beat)' },
+  5: { id: 'khanda', divisor: 5, label: '5g', name: 'Khanda Gati (5/beat)' },
+  7: { id: 'misra', divisor: 7, label: '7g', name: 'Misra Gati (7/beat)' },
+  9: { id: 'sankeerna', divisor: 9, label: '9g', name: 'Sankeerna Gati (9/beat)' },
+};
+
+const GATI_KEYWORD_MAP = {
+  2: 2, dvitiya: 2,
+  3: 3, tisra: 3, tishra: 3,
+  4: 4, chatusra: 4, chaturtha: 4,
+  5: 5, khanda: 5,
+  7: 7, misra: 7, mishra: 7,
+  9: 9, sankeerna: 9, sankirna: 9,
+};
+
 const SEC_END = '(?=$|[:\\s.,\\-–—\\d()[\\]])';
 
 const SECTION_PATTERNS = [
@@ -31,10 +63,17 @@ const ALL_SCRIPT_ALIASES = (() => {
  * Strip combining octave marks and return { clean, hasDotAbove, hasDotBelow, hasApostrophe }
  */
 function inspectMarks(token) {
+  let gamaka = null;
+  for (const sym of ['~', '/', '\\', '!']) {
+    if (token.includes(sym)) {
+      gamaka = GAMAKA_BY_SYNTAX[sym];
+      break;
+    }
+  }
   let hasDotAbove = token.includes(DOT_ABOVE) || token.includes("'") || token.includes('˙') || token.includes('*') || token.includes('^');
   let hasDotBelow = token.includes(DOT_BELOW) || token.includes('_');
   let clean = token
-    .replace(/[\u0307\u0323'˙*^_]/g, '')
+    .replace(/[\u0307\u0323'˙*^_~/\\!]/g, '')
     .trim();
 
   // Leading or trailing ASCII dot signals lower octave (.s, s., .S, S.)
@@ -47,7 +86,7 @@ function inspectMarks(token) {
     clean = clean.slice(0, -1);
   }
 
-  return { clean, hasDotAbove, hasDotBelow };
+  return { clean, hasDotAbove, hasDotBelow, gamaka };
 }
 
 /**
@@ -62,7 +101,7 @@ export function parseSwaraToken(rawToken, options = {}) {
   const { capsMeansUpperOctave = true } = options;
   if (!rawToken) return null;
 
-  const { clean, hasDotAbove, hasDotBelow } = inspectMarks(rawToken);
+  const { clean, hasDotAbove, hasDotBelow, gamaka } = inspectMarks(rawToken);
   if (!clean) return null;
 
   // Optional swarasthana number suffix e.g. R1, r2, g3, M2, D1, N2
@@ -87,6 +126,7 @@ export function parseSwaraToken(rawToken, options = {}) {
       base,
       swarasthana: variant ? `${base}${variant}` : null,
       octave,
+      ...(gamaka ? { gamaka } : {}),
       raw: rawToken,
     };
   }
@@ -105,6 +145,7 @@ export function parseSwaraToken(rawToken, options = {}) {
       swarasthana: null,
       octave,
       deergha: true,
+      ...(gamaka ? { gamaka } : {}),
       raw: rawToken,
     };
   }
@@ -133,6 +174,7 @@ export function parseSwaraToken(rawToken, options = {}) {
         swarasthana: variant ? `${hit.base}${variant}` : null,
         octave,
         deergha: indicDeerghaSet.has(stem),
+        ...(gamaka ? { gamaka } : {}),
         raw: rawToken,
       };
     }
@@ -185,23 +227,24 @@ export function formatSwaraEditable(swaraNode, scriptId = 'roman', options = {})
   const { capsMeansUpperOctave = true } = options;
   if (!swaraNode || swaraNode.type !== 'swara') return swaraNode?.raw || '';
   const variant = swaraNode.swarasthana && swaraNode.swarasthana.length === 2 ? swaraNode.swarasthana[1] : '';
+  const gamakaMark = swaraNode.gamaka ? (GAMAKA_DEFS[swaraNode.gamaka]?.syntax || '') : '';
 
   if (scriptId === 'roman') {
     const letter = swaraNode.base;
     if (swaraNode.octave < 0) {
-      return '.' + letter.toLowerCase() + variant;
+      return '.' + letter.toLowerCase() + variant + gamakaMark;
     }
     if (swaraNode.octave > 0) {
-      return capsMeansUpperOctave ? (letter.toUpperCase() + variant) : (letter.toUpperCase() + DOT_ABOVE + variant);
+      return (capsMeansUpperOctave ? (letter.toUpperCase() + variant) : (letter.toUpperCase() + DOT_ABOVE + variant)) + gamakaMark;
     }
-    return capsMeansUpperOctave ? (letter.toLowerCase() + variant) : (letter.toUpperCase() + variant);
+    return (capsMeansUpperOctave ? (letter.toLowerCase() + variant) : (letter.toUpperCase() + variant)) + gamakaMark;
   }
 
   const script = SCRIPTS[scriptId] || SCRIPTS.roman;
   const glyph = script.swaras[swaraNode.base] || swaraNode.base;
-  if (swaraNode.octave > 0) return glyph + variant + "'";
-  if (swaraNode.octave < 0) return glyph + variant + '.';
-  return glyph + variant;
+  if (swaraNode.octave > 0) return glyph + variant + "'" + gamakaMark;
+  if (swaraNode.octave < 0) return glyph + variant + '.' + gamakaMark;
+  return glyph + variant + gamakaMark;
 }
 
 /**
@@ -249,19 +292,36 @@ export function tokenizeSwaraLine(line, options = {}) {
       i++;
       continue;
     }
-    if (ch === '(' || ch === '[') {
-      const close = ch === '(' ? ')' : ']';
-      const endIdx = cleaned.indexOf(close, i + 1);
+    // Check explicit Gati / speed prefix before '(' or '[', e.g., 3:(s r g), tisra:(...), 5:[s r g m p]
+    const gatiPrefixMatch = cleaned
+      .slice(i)
+      .match(/^(?:(2|3|4|5|7|9|dvitiya|tisra|tishra|chatusra|chaturtha|khanda|misra|mishra|sankeerna|sankirna)\s*:\s*)?(\(|\[)/i);
+    if (gatiPrefixMatch) {
+      const openCh = gatiPrefixMatch[2];
+      const closeCh = openCh === '(' ? ')' : ']';
+      const parenOffset = i + gatiPrefixMatch[0].length - 1;
+      const endIdx = cleaned.indexOf(closeCh, parenOffset + 1);
       if (endIdx !== -1) {
         rawParts.push({ kind: 'tok', val: cleaned.slice(i, endIdx + 1) });
         i = endIdx + 1;
         continue;
       }
+      // Unclosed '(' or '[' while user is still typing from keyboard: skip cleanly without stalling
+      i = parenOffset + 1;
+      continue;
+    }
+    if (ch === ')' || ch === ']') {
+      i++;
+      continue;
     }
     // Read token until whitespace or delimiter
     let j = i;
     while (j < cleaned.length && !/[\s|,;()[\]]/.test(cleaned[j])) {
       j++;
+    }
+    if (j === i) {
+      i++;
+      continue;
     }
     rawParts.push({ kind: 'tok', val: cleaned.slice(i, j) });
     i = j;
@@ -292,13 +352,15 @@ export function tokenizeSwaraLine(line, options = {}) {
   }
 
   // Count how many tokens each group expands to so we detect multi-note word clusters
-  const emitSwaraWithDeergha = (out, parsed, baseDur, groupedFlag, nextPartIsAttachedComma) => {
-    out.push({ ...parsed, duration: baseDur, ...(groupedFlag ? { grouped: true } : {}) });
+  let groupSeq = 1;
+  const emitSwaraWithDeergha = (out, parsed, baseDur, groupMeta, nextPartIsAttachedComma) => {
+    const meta = groupMeta || {};
+    out.push({ ...parsed, duration: baseDur, ...meta });
     if (parsed.deergha) {
       // ga -> g , (2 beats). If attached comma (ga,) -> g , , , (4 beats!)
       const extraSustains = nextPartIsAttachedComma ? 3 : 1;
       for (let s = 0; s < extraSustains; s++) {
-        out.push({ type: 'sustain', duration: baseDur, raw: ',', ...(groupedFlag ? { grouped: true } : {}) });
+        out.push({ type: 'sustain', duration: baseDur, raw: ',', ...meta });
       }
       return nextPartIsAttachedComma;
     }
@@ -313,14 +375,47 @@ export function tokenizeSwaraLine(line, options = {}) {
         out.push({ type: 'sustain', duration: 1, raw: ',' });
       } else if (part === ';') {
         out.push({ type: 'sustain', duration: 2, raw: ';' });
-      } else if ((part.startsWith('(') && part.endsWith(')')) || (part.startsWith('[') && part.endsWith(']'))) {
-        const inner = part.slice(1, -1).trim();
-        const subTokens = inner.includes(' ')
+      } else if (
+        /^(?:(?:2|3|4|5|7|9|dvitiya|tisra|tishra|chatusra|chaturtha|khanda|misra|mishra|sankeerna|sankirna)\s*:\s*)?(?:\(.*\)|\[.*\])$/i.test(part)
+      ) {
+        let explicitGati = null;
+        let inner = part;
+        const outerPrefixMatch = part.match(
+          /^(2|3|4|5|7|9|dvitiya|tisra|tishra|chatusra|chaturtha|khanda|misra|mishra|sankeerna|sankirna)\s*:\s*[\(\[](.*)[\)\]]$/i
+        );
+        if (outerPrefixMatch) {
+          explicitGati = GATI_KEYWORD_MAP[outerPrefixMatch[1].toLowerCase()] || null;
+          inner = outerPrefixMatch[2].trim();
+        } else {
+          inner = part.slice(1, -1).trim();
+          const innerPrefixMatch = inner.match(
+            /^(2|3|4|5|7|9|dvitiya|tisra|tishra|chatusra|chaturtha|khanda|misra|mishra|sankeerna|sankirna)\s*:\s*(.*)$/i
+          );
+          if (innerPrefixMatch) {
+            explicitGati = GATI_KEYWORD_MAP[innerPrefixMatch[1].toLowerCase()] || null;
+            inner = innerPrefixMatch[2].trim();
+          }
+        }
+
+        const rawSubWords = inner.includes(' ')
           ? inner.split(/\s+/).filter(Boolean)
-          : splitClusteredSwaras(inner, options);
-        // Count total beat units inside group (deergha = 2 units)
+          : [inner];
+        const subTokens = [];
+        for (const rw of rawSubWords) {
+          if (rw === '|' || rw === '||' || rw === ',' || rw === ';') {
+            subTokens.push(rw);
+          } else if (parseSwaraToken(rw, options)) {
+            subTokens.push(rw);
+          } else {
+            subTokens.push(...splitClusteredSwaras(rw, options));
+          }
+        }
+
         let unitCount = 0;
         const parsedSubs = subTokens.map((st) => {
+          if (st === '|' || st === '||') {
+            return { kind: 'bar', symbol: st };
+          }
           if (st === ',' || st === ';') {
             unitCount += 1;
             return { kind: 'sustain', raw: st };
@@ -332,19 +427,34 @@ export function tokenizeSwaraLine(line, options = {}) {
           }
           return null;
         }).filter(Boolean);
-        const subDur = 1 / Math.max(1, unitCount);
-        for (const item of parsedSubs) {
-          if (item.kind === 'sustain') {
-            out.push({ type: 'sustain', duration: subDur, raw: item.raw, grouped: true });
+
+        const divisor = explicitGati || Math.max(1, unitCount);
+        const subDur = 1 / divisor;
+        const gatiDef = GATI_DEFS[divisor];
+        const gid = `g-${groupSeq++}`;
+        const groupMeta = {
+          grouped: true,
+          gati: divisor,
+          explicitGati: Boolean(explicitGati),
+          groupId: gid,
+          groupLabel: gatiDef ? gatiDef.label : `${divisor}x`,
+        };
+
+        for (let sIdx = 0; sIdx < parsedSubs.length; sIdx++) {
+          const item = parsedSubs[sIdx];
+          if (item.kind === 'bar') {
+            out.push({ type: 'bar', symbol: item.symbol });
+          } else if (item.kind === 'sustain') {
+            out.push({ type: 'sustain', duration: subDur, raw: item.raw, ...groupMeta });
           } else {
-            emitSwaraWithDeergha(out, item.parsed, subDur, true, false);
+            emitSwaraWithDeergha(out, item.parsed, subDur, groupMeta, false);
           }
         }
       } else {
         const parsed = parseSwaraToken(part, options);
         if (parsed) {
           const attachedComma = parts[pIdx + 1] === ',';
-          const consumed = emitSwaraWithDeergha(out, parsed, 1, false, attachedComma);
+          const consumed = emitSwaraWithDeergha(out, parsed, 1, null, attachedComma);
           if (consumed) pIdx++;
         } else if (part === '-') {
           out.push({ type: 'sustain', duration: 1, raw: '-' });
@@ -361,7 +471,7 @@ export function tokenizeSwaraLine(line, options = {}) {
                   const attachedComma = (cIdx === cluster.length - 1 && parts[pIdx + 1] === ',') || cluster[cIdx + 1] === ',';
                   const consumedClusterComma = p.deergha && cluster[cIdx + 1] === ',';
                   const consumedPartComma = p.deergha && cIdx === cluster.length - 1 && parts[pIdx + 1] === ',';
-                  emitSwaraWithDeergha(out, p, 1, false, attachedComma);
+                  emitSwaraWithDeergha(out, p, 1, null, attachedComma);
                   if (consumedClusterComma) cIdx++;
                   if (consumedPartComma) pIdx++;
                 }
@@ -414,16 +524,12 @@ export function tokenizeSwaraLine(line, options = {}) {
  */
 function splitClusteredSwaras(str, options) {
   const result = [];
-  // Match:
-  // 1. Leading-dot Roman, optional deergha 'a'/'i'/'e' (e.g. .s, .ga, .dha, .R2)
-  // 2. Roman with optional deergha vowel and trailing octave mark (e.g. s, ga, ri, S, GA, s', p., Ṡ)
-  // 3. Leading-dot Indic (.స, .రి)
-  // 4. Indic consonant + optional combining dot/vowel matra + optional trailing octave mark (స̇, రి̇, ర̇ి, ద̣, స', స., సా)
-  // 5. Sustain markers (, ;)
-  const safeRegex = /\.[A-Za-z](?:[hH]?[aAiIeE])?[123]?|[A-Za-z](?:[hH]?[aAiIeE])?[123]?[\u0307\u0323'.˙*^_]?|\.[\u0900-\u0D7F][\u0307\u0323]?[\u093E-\u094D\u0BBE-\u0BCD\u0C3E-\u0C4D\u0CBE-\u0CCD\u0D3E-\u0D4D]?[123]?|[\u0900-\u0D7F][\u0307\u0323]?[\u093E-\u094D\u0BBE-\u0BCD\u0C3E-\u0C4D\u0CBE-\u0CCD\u0D3E-\u0D4D]?[123]?[\u0307\u0323'.˙*^_]?|,|;/g;
+  // Supports Roman & Indic swaras + optional deergha vowels + optional swarasthana (1/2/3) + optional octave dot/apostrophe & gamaka (~, /, \, !)
+  const safeRegex = /\.[A-Za-z](?:[hH]?[aAiIeE])?[123]?[~\/\\!]?|[A-Za-z](?:[hH]?[aAiIeE])?[123]?(?:[\u0307\u0323'.˙*^_]?[~\/\\!]?|[~\/\\!][\u0307\u0323'.˙*^_]?)|\.[\u0900-\u0D7F][\u0307\u0323]?[\u093E-\u094D\u0BBE-\u0BCD\u0C3E-\u0C4D\u0CBE-\u0CCD\u0D3E-\u0D4D]?[123]?[~\/\\!]?|[\u0900-\u0D7F][\u0307\u0323]?[\u093E-\u094D\u0BBE-\u0BCD\u0C3E-\u0C4D\u0CBE-\u0CCD\u0D3E-\u0D4D]?[123]?(?:[\u0307\u0323'.˙*^_]?[~\/\\!]?|[~\/\\!][\u0307\u0323'.˙*^_]?)|,|;/g;
   let m;
   while ((m = safeRegex.exec(str)) !== null) {
     if (m[0]) result.push(m[0]);
+    if (m.index === safeRegex.lastIndex) safeRegex.lastIndex++;
   }
   return result.length ? result : [str];
 }
@@ -518,7 +624,11 @@ export function isLikelySwaraLine(line, options = {}) {
   if (/^(?:swara|swaras|svara|स्वर|స్వరం|ஸ்வரம்|ಸ್ವರ|സ്വരം)\s*[:\-–]/i.test(trimmed)) return true;
   if (/^(?:sahitya|sahityam|lyric|lyrics|साहित्य|సాహిత్యం|ஸாஹித்யம்|சாகித்யம்|ಸಾಹಿತ್ಯ|സാഹിത്യം)\s*[:\-–]/i.test(trimmed)) return false;
 
-  const tokens = trimmed.replace(/[|()[\]]/g, ' ').split(/\s+/).filter(Boolean);
+  const tokens = trimmed
+    .replace(/\b(?:dvitiya|tisra|tishra|chatusra|chaturtha|khanda|misra|mishra|sankeerna|sankirna|[234579])\s*:/gi, ' ')
+    .replace(/[|()[\]]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
   if (!tokens.length) return false;
 
   let swaraHits = 0;
@@ -985,15 +1095,33 @@ export function transliterateCompositionText(text, targetScript, options = {}) {
 
     if (isLikelySwaraLine(trimmed, options)) {
       const tokens = tokenizeSwaraLine(trimmed, options);
-      const rendered = tokens
-        .map((tok) => {
-          if (tok.type === 'space') return '  ';
-          if (tok.type === 'bar') return tok.symbol;
-          if (tok.type === 'sustain') return tok.raw || ',';
-          return formatSwaraEditable(tok, targetScript, options);
-        })
-        .join(' ')
-        .replace(/ {3,}/g, '   ');
+      const renderedParts = [];
+      for (let tIdx = 0; tIdx < tokens.length; tIdx++) {
+        const tok = tokens[tIdx];
+        if (tok.groupId) {
+          const gid = tok.groupId;
+          const inner = [];
+          let j = tIdx;
+          while (j < tokens.length && tokens[j].groupId === gid) {
+            const gTok = tokens[j];
+            if (gTok.type === 'sustain') inner.push(gTok.raw || ',');
+            else inner.push(formatSwaraEditable(gTok, targetScript, options));
+            j++;
+          }
+          const prefix = tok.explicitGati ? `${tok.gati}:` : '';
+          renderedParts.push(`${prefix}(${inner.join(' ')})`);
+          tIdx = j - 1;
+        } else if (tok.type === 'space') {
+          renderedParts.push('  ');
+        } else if (tok.type === 'bar') {
+          renderedParts.push(tok.symbol);
+        } else if (tok.type === 'sustain') {
+          renderedParts.push(tok.raw || ',');
+        } else {
+          renderedParts.push(formatSwaraEditable(tok, targetScript, options));
+        }
+      }
+      const rendered = renderedParts.join(' ').replace(/ {3,}/g, '   ');
       out.push(`Swara:   ${rendered}`);
     } else {
       const sahityaMatch = rawLine.match(/^((?:sahitya|sahityam|lyric|lyrics|साहित्य|సాహిత్యం|ஸாஹித்யம்|சாகித்யம்|ಸಾಹಿತ್ಯ|സാഹിത്യം)\s*[:\-–]\s*)(.*)$/i);

@@ -36,6 +36,14 @@
     import { CarnaticAudioEngine } from '../js/audio-engine.js';
     import { JANYA_RAGAS, MELAKARTA_RAGAS, RAGAS, SAMPLE_COMPOSITIONS, SWARASTHANA_SEMITONES } from '../js/carnatic-data.js';
     import { transliterateSahityaText } from '../js/indic-transliterator.js';
+    import {
+      COLOR_MODES,
+      COLOR_SCHEMES,
+      applyAppearance,
+      loadAppearancePrefs,
+      resolveColorMode,
+      saveAppearancePrefs,
+    } from '../js/theme-manager.js';
 
     const logs = [];
     let passed = 0;
@@ -315,6 +323,81 @@
       ['Pallavi', 'Pallavi', 'Anupallavi', 'Anupallavi', 'Pallavi', 'Charanam', 'Charanam', 'Ettugada Swaram 1', 'Charanam'],
       'Saved custom format matches matching sections cleanly on another Varnam without sectionId collision'
     );
+
+    // 16. Color Schemes & System / Day-Night / Light / Dark Mode
+    assertEq(Object.keys(COLOR_SCHEMES).length >= 5, true, 'At least 5 curated color schemes provided');
+    assertEq(COLOR_MODES.map((m) => m.id), ['system', 'day_night', 'light', 'dark'], 'Supports System, Day/Night, Light, and Dark modes');
+    assertEq(resolveColorMode('light'), 'light', 'Explicit light mode resolves to light');
+    assertEq(resolveColorMode('dark'), 'dark', 'Explicit dark mode resolves to dark');
+    assertEq(resolveColorMode('system', { systemPrefersDark: true }), 'dark', 'System mode resolves dark when OS prefers dark');
+    assertEq(resolveColorMode('system', { systemPrefersDark: false }), 'light', 'System mode resolves light when OS prefers light');
+    assertEq(resolveColorMode('day_night', { date: new Date(2026, 0, 1, 10, 30) }), 'light', 'Day/Night mode resolves light during day (10:30)');
+    assertEq(resolveColorMode('day_night', { date: new Date(2026, 0, 1, 6, 0) }), 'light', 'Day/Night mode switches to light at 06:00');
+    assertEq(resolveColorMode('day_night', { date: new Date(2026, 0, 1, 18, 0) }), 'dark', 'Day/Night mode switches to dark at 18:00');
+    assertEq(resolveColorMode('day_night', { date: new Date(2026, 0, 1, 22, 15) }), 'dark', 'Day/Night mode resolves dark at night (22:15)');
+
+    saveAppearancePrefs({ scheme: 'peacock', colorMode: 'day_night' });
+    const loadedTheme = loadAppearancePrefs();
+    assertEq(loadedTheme, { scheme: 'peacock', colorMode: 'day_night' }, 'Appearance preferences save and reload from localStorage');
+    const appliedTheme = applyAppearance({ scheme: 'veena_emerald', colorMode: 'light' }, document);
+    assertEq(document.documentElement.dataset.scheme, 'veena_emerald', 'applyAppearance sets data-scheme on documentElement');
+    assertEq(document.documentElement.dataset.theme, 'light', 'applyAppearance sets data-theme on documentElement');
+    assertEq(appliedTheme.resolvedTheme, 'light', 'applyAppearance returns resolvedTheme');
+
+    // 17. Gamakas, Inline Gatis & Speed Variants, Play Kaala, and Tempo 240
+    assertEq(parseSwaraToken('g~').gamaka, 'kampita', 'Swara "g~" parses kampita gamaka');
+    assertEq(parseSwaraToken('p/').gamaka, 'jaru_up', 'Swara "p/" parses ascending jaru gamaka');
+    assertEq(parseSwaraToken('d\\').gamaka, 'jaru_down', 'Swara "d\\" parses descending jaru gamaka');
+    assertEq(parseSwaraToken('r!').gamaka, 'nokku', 'Swara "r!" parses nokku gamaka');
+    const kanGamaka = parseSwaraToken('ಗ~');
+    assertEq([kanGamaka.base, kanGamaka.gamaka], ['G', 'kampita'], 'Kannada "ಗ~" parses G with kampita');
+    const lowerGamaka = parseSwaraToken('.p~');
+    assertEq([lowerGamaka.octave, lowerGamaka.gamaka], [-1, 'kampita'], 'Lower octave ".p~" keeps octave -1 and kampita');
+
+    const clusterGamaka = tokenizeSwaraLine('g~p\\r/s!');
+    assertEq(clusterGamaka.map((t) => `${t.base}:${t.gamaka}`), ['G:kampita', 'P:jaru_down', 'R:jaru_up', 'S:nokku'], 'Clustered gamaka swaras split cleanly');
+
+    const gatiMixed = tokenizeSwaraLine('s 3:(r g m p d n) | 5:(S R G M P) | (srgmpdn)');
+    const gatiSwaras = gatiMixed.filter((t) => t.type === 'swara');
+    assertEq(gatiSwaras.length, 19, 'Mixed 1x + Tisra (6) + Khanda (5) + Misra (7) line yields 19 swaras');
+    assertEq(gatiSwaras[0].duration, 1, 'Normal swara duration = 1');
+    assert(Math.abs(gatiSwaras[1].duration - 1 / 3) < 0.001 && gatiSwaras[1].gati === 3, 'Tisra 3:(...) gives 1/3 beat per swara');
+    assert(Math.abs(gatiSwaras[7].duration - 0.2) < 0.001 && gatiSwaras[7].gati === 5, 'Khanda 5:(...) gives 1/5 beat per swara');
+    assert(Math.abs(gatiSwaras[12].duration - 1 / 7) < 0.001 && gatiSwaras[12].gati === 7, 'Misra 7-note group gives 1/7 beat per swara');
+    const totalMixedBeats = gatiSwaras.reduce((sum, x) => sum + x.duration, 0);
+    assert(Math.abs(totalMixedBeats - 5) < 0.01, `Mixed 1 + 2(Tisra) + 1(Khanda) + 1(Misra) = 5 beats (got ${totalMixedBeats})`);
+
+    const knTransGati = transliterateCompositionText('Swara: s~ 3:(r/ g\\ m!)', 'kannada');
+    assert(knTransGati.includes('ಸ~') && knTransGati.includes('3:(ರಿ/ ಗ\\ ಮ!)'), `Kannada transliteration preserves Gati prefix and Gamakas (${knTransGati})`);
+
+    const kaalaAudio = new CarnaticAudioEngine();
+    assertEq(kaalaAudio.playKaala, 1, 'Audio engine defaults playKaala to 1');
+    kaalaAudio.tempo = 240;
+    kaalaAudio.playKaala = 2;
+    assertEq([kaalaAudio.tempo, kaalaAudio.playKaala], [240, 2], 'Audio engine supports 240 BPM and playKaala multiplier');
+
+    // 18. Regression: typing unclosed brackets '(' / '[' / ')' / '3:(' must never hang or OOM
+    assertEq(tokenizeSwaraLine('('), [], 'Unclosed "(" does not hang and returns safely');
+    assertEq(tokenizeSwaraLine('['), [], 'Unclosed "[" does not hang and returns safely');
+    assertEq(tokenizeSwaraLine(')'), [], 'Stray ")" does not hang and returns safely');
+    assertEq(tokenizeSwaraLine('s r (g m').filter((t) => t.type === 'swara').map((t) => t.base), ['S', 'R', 'G', 'M'], 'Partial "s r (g m" parses cleanly while typing');
+    assertEq(tokenizeSwaraLine('s 3:(r g').filter((t) => t.type === 'swara').map((t) => t.base), ['S', 'R', 'G'], 'Partial "s 3:(r g" parses cleanly while typing');
+
+    const malformedLines = [
+      '(', '((', '(()', '([', '[(', '((s', 's(', 'g(r', '3:(', 'tisra:(', 'tisra:((s r',
+      '# Pallavi\nSwara:   s r (g m | p d | n S ||\nSahitya: a b c d | e f | g h ||',
+      '# Pallavi\nSwara:   ( | , | , ||\nSahitya: ( | - | - ||',
+      '# Pallavi\nSwara:   (s (r) (g\nSahitya: a b c',
+    ];
+    let fuzzOk = true;
+    for (const sample of malformedLines) {
+      const secs = parseCompositionText(sample);
+      for (const s of secs) {
+        for (const l of s.lines) alignSwaraAndSahitya(l);
+      }
+      transliterateCompositionText(sample, 'kannada');
+    }
+    assertEq(fuzzOk, true, 'Fuzzing partial/malformed brackets completes without hang across parser, aligner, and transliterator');
 
     const summary = `Total: ${passed + failed} | Passed: ${passed} | Failed: ${failed}`;
     const el = document.getElementById('results');

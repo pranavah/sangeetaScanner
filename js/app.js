@@ -9,6 +9,8 @@ import {
   TALAS,
 } from './carnatic-data.js';
 import {
+  GAMAKA_DEFS,
+  GATI_DEFS,
   alignSwaraAndSahitya,
   appendLineToSection,
   autoAlignSahityaToSwaraText,
@@ -30,6 +32,7 @@ import {
 } from './performance-engine.js';
 import { CarnaticAudioEngine } from './audio-engine.js';
 import { transliterateSahityaText } from './indic-transliterator.js';
+import { initAppearanceController } from './theme-manager.js';
 
 const STORAGE_KEY = 'sangeeta_scanner_library_v1';
 const CUSTOM_FORMATS_KEY = 'sangeeta_custom_formats_v1';
@@ -61,6 +64,12 @@ class SangeetaApp {
     this.previousNonCustomMode = 'varnam';
 
     this.cacheDom();
+    this.appearance = initAppearanceController({
+      schemeSelect: this.dom.colorSchemeSelect,
+      modeSelect: this.dom.colorModeSelect,
+      statusBadge: this.dom.themeStatusBadge,
+      swatchEl: this.dom.themeSwatch,
+    });
     this.populateStaticDropdowns();
     this.populateSavedFormatsDropdown();
     this.bindEvents();
@@ -104,6 +113,10 @@ class SangeetaApp {
       saveLocalBtn: document.getElementById('saveLocalBtn'),
       deleteSavedBtn: document.getElementById('deleteSavedBtn'),
       exportJsonBtn: document.getElementById('exportJsonBtn'),
+      colorSchemeSelect: document.getElementById('colorSchemeSelect'),
+      colorModeSelect: document.getElementById('colorModeSelect'),
+      themeStatusBadge: document.getElementById('themeStatusBadge'),
+      themeSwatch: document.getElementById('themeSwatch'),
 
       // Perform view
       pieceTitleDisplay: document.getElementById('pieceTitleDisplay'),
@@ -173,6 +186,7 @@ class SangeetaApp {
       tanpuraBtn: document.getElementById('tanpuraBtn'),
       ragaSelect: document.getElementById('ragaSelect'),
       talaSelect: document.getElementById('talaSelect'),
+      playKaalaSelect: document.getElementById('playKaalaSelect'),
       kattaiSelect: document.getElementById('kattaiSelect'),
       instrumentSelect: document.getElementById('instrumentSelect'),
       tempoSlider: document.getElementById('tempoSlider'),
@@ -477,6 +491,17 @@ class SangeetaApp {
       dot.setAttribute('aria-label', 'Mandra sthayi (lower octave)');
       containerEl.appendChild(dot);
     }
+
+    if (swaraNode.gamaka && GAMAKA_DEFS[swaraNode.gamaka]) {
+      const gDef = GAMAKA_DEFS[swaraNode.gamaka];
+      containerEl.classList.add('has-gamaka', `gamaka-${gDef.id}`);
+      containerEl.dataset.gamaka = gDef.id;
+      const gBadge = document.createElement('span');
+      gBadge.className = 'gamaka-mark';
+      gBadge.textContent = gDef.display;
+      gBadge.title = gDef.name;
+      containerEl.appendChild(gBadge);
+    }
   }
 
   renderNotationSheet(container, scriptId, interactive = true) {
@@ -520,8 +545,10 @@ class SangeetaApp {
           aligned[aligned.length - 1].type === 'bar' &&
           aligned[aligned.length - 1].symbol === '||';
 
+        let lastRenderedGroupId = null;
         aligned.forEach((item, tokIdx) => {
           if (item.type === 'bar') {
+            lastRenderedGroupId = null;
             const bar = document.createElement('span');
             bar.className = 'bar-cell';
             bar.textContent = item.symbol;
@@ -529,6 +556,7 @@ class SangeetaApp {
             return;
           }
           if (item.type === 'space') {
+            lastRenderedGroupId = null;
             const sp = document.createElement('span');
             sp.className = 'word-space-cell';
             sp.setAttribute('aria-hidden', 'true');
@@ -539,8 +567,18 @@ class SangeetaApp {
           const cell = document.createElement('div');
           cell.className = 'note-cell';
           if (item.grouped) cell.classList.add('grouped');
+          if (item.gati) cell.dataset.gati = String(item.gati);
           if (item.continued && item.type === 'swara') cell.classList.add('bow-continued');
           cell.dataset.loc = `${sec.id}:${lineIdx}:${tokIdx}`;
+
+          if (item.groupId && item.groupId !== lastRenderedGroupId && item.groupLabel) {
+            const gBadge = document.createElement('span');
+            gBadge.className = 'gati-pill-badge';
+            gBadge.textContent = item.groupLabel;
+            gBadge.title = GATI_DEFS[item.gati]?.name || `${item.gati} notes/beat`;
+            cell.appendChild(gBadge);
+            lastRenderedGroupId = item.groupId;
+          }
 
           const swaraSpan = document.createElement('span');
           swaraSpan.className = 'swara-glyph';
@@ -562,11 +600,12 @@ class SangeetaApp {
 
           if (interactive && item.type === 'swara') {
             cell.style.cursor = 'pointer';
-            cell.title = 'Click to preview swara pitch';
+            const gName = item.gamaka && GAMAKA_DEFS[item.gamaka] ? ` · ${GAMAKA_DEFS[item.gamaka].name}` : '';
+            cell.title = `Click to preview swara pitch${gName}`;
             cell.addEventListener('click', () => {
               this.audio.ensureContext();
               const hz = this.audio.resolveSwaraHz(item);
-              this.audio.triggerSwara(hz, this.audio.ctx.currentTime + 0.01, 0.45);
+              this.audio.triggerSwara(hz, this.audio.ctx.currentTime + 0.01, 0.45, item);
             });
           }
 
@@ -1113,6 +1152,84 @@ class SangeetaApp {
       symRow.appendChild(btn);
     }
     wrap.appendChild(symRow);
+
+    // Gamaka ornaments row
+    const gamakaRow = document.createElement('div');
+    gamakaRow.className = 'keypad-row';
+    gamakaRow.innerHTML = '<span class="keypad-row-label">Gamaka</span>';
+    const gamakas = [
+      { label: '~ Kampita', sym: '~', title: 'Kampita oscillation on swara (e.g. g~)' },
+      { label: '↗ Jaru ↑', sym: '/', title: 'Ascending slide into swara (e.g. g/)' },
+      { label: '↘ Jaru ↓', sym: '\\', title: 'Descending slide onto swara (e.g. p\\)' },
+      { label: 'ˆ Nokku', sym: '!', title: 'Nokku / Spurita grace accent (e.g. r!)' },
+    ];
+    for (const gm of gamakas) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swara-key';
+      btn.textContent = gm.label;
+      btn.title = gm.title;
+      btn.addEventListener('click', () => this.insertGamakaMark(gm.sym));
+      gamakaRow.appendChild(btn);
+    }
+    wrap.appendChild(gamakaRow);
+
+    // Inline Gatis & Speed Variants row
+    const gatiRow = document.createElement('div');
+    gatiRow.className = 'keypad-row';
+    gatiRow.innerHTML = '<span class="keypad-row-label">Gati / Speed</span>';
+    const gatiPresets = [
+      { label: '2x (sr)', gati: 2, sample: 's r', title: 'Dvitiya speed (2 notes/beat) — wraps selection or inserts sample' },
+      { label: '3g Tisra', gati: 3, sample: 's r g', title: 'Tisra Gati (3 notes/beat) — wraps selection with 3:(...)' },
+      { label: '4g Chatusra', gati: 4, sample: 's r g m', title: 'Chatusra Gati (4 notes/beat) — wraps selection with 4:(...)' },
+      { label: '5g Khanda', gati: 5, sample: 's r g m p', title: 'Khanda Gati (5 notes/beat) — wraps selection with 5:(...)' },
+      { label: '7g Misra', gati: 7, sample: 's r g m p d n', title: 'Misra Gati (7 notes/beat) — wraps selection with 7:(...)' },
+      { label: '9g Sankeerna', gati: 9, sample: 's r g m p d n S R', title: 'Sankeerna Gati (9 notes/beat) — wraps selection with 9:(...)' },
+    ];
+    for (const gp of gatiPresets) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swara-key';
+      btn.textContent = gp.label;
+      btn.title = gp.title;
+      btn.addEventListener('click', () => this.wrapSelectionWithGati(gp.gati, gp.sample));
+      gatiRow.appendChild(btn);
+    }
+    wrap.appendChild(gatiRow);
+  }
+
+  insertGamakaMark(sym) {
+    const ta = this.dom.notationTextarea;
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const before = ta.value.slice(0, start);
+    const after = ta.value.slice(end);
+    // Attach directly onto swara right before cursor (even if trailing spaces exist)
+    const spaceMatch = before.match(/([ \t]+)$/);
+    if (spaceMatch && before.length > spaceMatch[1].length) {
+      const trimmedBefore = before.slice(0, before.length - spaceMatch[1].length);
+      ta.value = `${trimmedBefore}${sym}${spaceMatch[1]}${after}`;
+      const pos = trimmedBefore.length + sym.length + spaceMatch[1].length;
+      ta.selectionStart = ta.selectionEnd = pos;
+    } else {
+      ta.value = `${before}${sym}${after}`;
+      const pos = before.length + sym.length;
+      ta.selectionStart = ta.selectionEnd = pos;
+    }
+    ta.focus();
+    this.onEditorInput();
+  }
+
+  wrapSelectionWithGati(gatiDivisor, fallbackSample) {
+    const ta = this.dom.notationTextarea;
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const selected = ta.value.slice(start, end).trim();
+    const inner = selected || fallbackSample;
+    const wrapped = `${gatiDivisor}:(${inner})`;
+    ta.setRangeText(selected ? wrapped : `${wrapped} `, start, end, 'end');
+    ta.focus();
+    this.onEditorInput();
   }
 
   renderQuickBeatGrid() {
@@ -1490,6 +1607,11 @@ class SangeetaApp {
       this.renderTalaVisualizer(-1);
       this.renderQuickBeatGrid();
     });
+    if (this.dom.playKaalaSelect) {
+      this.dom.playKaalaSelect.addEventListener('change', (e) => {
+        this.audio.playKaala = Number(e.target.value) || 1;
+      });
+    }
     this.dom.kattaiSelect.addEventListener('change', (e) => {
       this.audio.kattai = e.target.value;
     });
@@ -1607,7 +1729,9 @@ class SangeetaApp {
 
   registerServiceWorker() {
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
     }
   }
 }

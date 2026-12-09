@@ -1,6 +1,9 @@
 import { SCRIPTS } from './carnatic-data.js';
 import { transliterateSahityaText } from './indic-transliterator.js';
+import { initAppearanceController } from './theme-manager.js';
 import {
+  GAMAKA_DEFS,
+  GATI_DEFS,
   alignSwaraAndSahitya,
   extractSahityaWords,
   formatSwaraBaseDisplay,
@@ -28,6 +31,13 @@ Sahitya: Saa . rii . | gaa . maa . | paa . daa - ||
 # Charanam
 Swara:   ga, | ri, | p d S r ||
 Sahitya: Va . . . | ta . . . | ga-Na . pa ||`,
+  gamaka_gati: `# Pallavi
+Swara:   s r~ 3:(g/ m p) | (p\\ d) 5:(d n S R G) | 4:(R\\ S n d) p! ||
+Sahitya: Sa ri - ga ma pa | pa dha da ni Sa ri ga | ri Sa ni dha pa ||
+
+# Anupallavi
+Swara:   7:(s r g~ m p/ d\\ n) S~ ||
+Sahitya: sa ri ga ma pa dha ni Sa ||`,
 };
 
 const DRAFT_STORAGE_KEY = 'sangeeta_help_draft_v1';
@@ -56,6 +66,14 @@ function renderSwaraGlyph(containerEl, swaraNode, scriptId) {
     const dot = document.createElement('span');
     dot.className = 'oct-dot oct-dot-down';
     containerEl.appendChild(dot);
+  }
+  if (swaraNode.gamaka && GAMAKA_DEFS[swaraNode.gamaka]) {
+    const gDef = GAMAKA_DEFS[swaraNode.gamaka];
+    const gBadge = document.createElement('span');
+    gBadge.className = 'gamaka-mark';
+    gBadge.textContent = gDef.display;
+    gBadge.title = gDef.name;
+    containerEl.appendChild(gBadge);
   }
 }
 
@@ -96,8 +114,10 @@ function updateConversion() {
         aligned[aligned.length - 1].type === 'bar' &&
         aligned[aligned.length - 1].symbol === '||';
 
+      let lastRenderedGroupId = null;
       for (const item of aligned) {
         if (item.type === 'bar') {
+          lastRenderedGroupId = null;
           const bar = document.createElement('span');
           bar.className = 'bar-cell';
           bar.textContent = item.symbol;
@@ -105,6 +125,7 @@ function updateConversion() {
           continue;
         }
         if (item.type === 'space') {
+          lastRenderedGroupId = null;
           const sp = document.createElement('span');
           sp.className = 'word-space-cell';
           row.appendChild(sp);
@@ -115,6 +136,15 @@ function updateConversion() {
         cell.className = 'note-cell';
         if (item.grouped) cell.classList.add('grouped');
         if (item.continued && item.type === 'swara') cell.classList.add('bow-continued');
+
+        if (item.groupId && item.groupId !== lastRenderedGroupId && item.groupLabel) {
+          const gBadge = document.createElement('span');
+          gBadge.className = 'gati-pill-badge';
+          gBadge.textContent = item.groupLabel;
+          gBadge.title = GATI_DEFS[item.gati]?.name || `${item.gati} notes/beat`;
+          cell.appendChild(gBadge);
+          lastRenderedGroupId = item.groupId;
+        }
 
         const swaraSpan = document.createElement('span');
         swaraSpan.className = 'swara-glyph';
@@ -232,6 +262,12 @@ function populateHelpSwaraTableRows() {
 }
 
 // Initialize with Ninnu Kori sample -> Kannada
+initAppearanceController({
+  schemeSelect: document.getElementById('colorSchemeSelect'),
+  modeSelect: document.getElementById('colorModeSelect'),
+  statusBadge: document.getElementById('themeStatusBadge'),
+  swatchEl: document.getElementById('themeSwatch'),
+});
 populateHelpSwaraTableRows();
 sourceEl.value = HELP_SAMPLES.varnam;
 updateConversion();

@@ -20,6 +20,7 @@ export class CarnaticAudioEngine {
     this.customSwarasthana = {}; // e.g. { R: 'R2' }
     this.talaId = 'adi';
     this.tempo = 84; // BPM (1 beat = 1 akshara)
+    this.playKaala = 1; // 0.5 (Vilamba), 1 (Prathama), 2 (Dvitiya), 3 (Tisra), 4 (Chaturtha)
     this.instrument = 'veena';
     this.metronomeEnabled = true;
     this.melodyEnabled = true;
@@ -169,11 +170,64 @@ export class CarnaticAudioEngine {
     osc2.stop(time + 3.5);
   }
 
+  /**
+   * Apply Carnatic gamaka pitch articulation ('kampita' | 'jaru_up' | 'jaru_down' | 'nokku')
+   * to an oscillator and return any extra LFO oscillator to stop at release.
+   */
+  applyGamakaModulation(osc, baseFreq, time, durationSec, gamaka, freqScale = 1) {
+    const targetHz = baseFreq * freqScale;
+    if (!gamaka) {
+      osc.frequency.setValueAtTime(targetHz, time);
+      return null;
+    }
+
+    if (gamaka === 'jaru_up') {
+      const startHz = Math.max(40, targetHz * 0.89);
+      const glideEnd = time + Math.max(0.03, Math.min(0.18, durationSec * 0.45));
+      osc.frequency.setValueAtTime(startHz, time);
+      osc.frequency.exponentialRampToValueAtTime(targetHz, glideEnd);
+      return null;
+    }
+
+    if (gamaka === 'jaru_down') {
+      const startHz = targetHz * 1.12;
+      const glideEnd = time + Math.max(0.03, Math.min(0.18, durationSec * 0.45));
+      osc.frequency.setValueAtTime(startHz, time);
+      osc.frequency.exponentialRampToValueAtTime(targetHz, glideEnd);
+      return null;
+    }
+
+    if (gamaka === 'nokku') {
+      const graceHz = targetHz * 1.15;
+      const graceEnd = time + Math.max(0.02, Math.min(0.055, durationSec * 0.24));
+      osc.frequency.setValueAtTime(graceHz, time);
+      osc.frequency.setValueAtTime(targetHz, graceEnd);
+      return null;
+    }
+
+    if (gamaka === 'kampita') {
+      osc.frequency.setValueAtTime(targetHz, time);
+      const vib = this.ctx.createOscillator();
+      const vibGain = this.ctx.createGain();
+      vib.frequency.value = durationSec < 0.25 ? 7.5 : 5.6;
+      vibGain.gain.setValueAtTime(targetHz * 0.036, time);
+      vib.connect(vibGain);
+      vibGain.connect(osc.frequency);
+      vib.start(time);
+      vib.stop(time + durationSec + 0.1);
+      return vib;
+    }
+
+    osc.frequency.setValueAtTime(targetHz, time);
+    return null;
+  }
+
   // ========================
   // SWARA MELODY SYNTHESIS
   // ========================
-  triggerSwara(freq, time, durationSec) {
+  triggerSwara(freq, time, durationSec, event = null) {
     if (!this.melodyEnabled || !this.ctx || !freq) return;
+    const gamaka = event?.gamaka || null;
 
     const gain = this.ctx.createGain();
     const vol = this.melodyVolume * 0.45;
@@ -185,9 +239,9 @@ export class CarnaticAudioEngine {
       const filter = this.ctx.createBiquadFilter();
 
       osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(freq, time);
+      this.applyGamakaModulation(osc1, freq, time, durationSec, gamaka, 1);
       osc2.type = 'sawtooth';
-      osc2.frequency.setValueAtTime(freq * 2, time);
+      this.applyGamakaModulation(osc2, freq, time, durationSec, gamaka, 2);
 
       const g2 = this.ctx.createGain();
       g2.gain.value = 0.22;
@@ -221,10 +275,10 @@ export class CarnaticAudioEngine {
       const lfoGain = this.ctx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, time);
+      this.applyGamakaModulation(osc, freq, time, durationSec, gamaka, 1);
 
       lfo.frequency.value = 5.2;
-      lfoGain.gain.value = freq * 0.008;
+      lfoGain.gain.value = gamaka === 'kampita' ? freq * 0.004 : freq * 0.008;
       lfo.connect(lfoGain);
       lfoGain.connect(osc.frequency);
 
@@ -245,10 +299,10 @@ export class CarnaticAudioEngine {
       const lfoGain = this.ctx.createGain();
 
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, time);
+      this.applyGamakaModulation(osc, freq, time, durationSec, gamaka, 1);
 
       lfo.frequency.value = 5.5;
-      lfoGain.gain.value = freq * 0.01;
+      lfoGain.gain.value = gamaka === 'kampita' ? freq * 0.004 : freq * 0.01;
       lfo.connect(lfoGain);
       lfoGain.connect(osc.frequency);
 
@@ -273,9 +327,9 @@ export class CarnaticAudioEngine {
       const filter = this.ctx.createBiquadFilter();
 
       osc1.type = 'sawtooth';
-      osc1.frequency.setValueAtTime(freq, time);
+      this.applyGamakaModulation(osc1, freq, time, durationSec, gamaka, 1);
       osc2.type = 'square';
-      osc2.frequency.setValueAtTime(freq * 1.002, time);
+      this.applyGamakaModulation(osc2, freq, time, durationSec, gamaka, 1.002);
 
       const g2 = this.ctx.createGain();
       g2.gain.value = 0.18;
@@ -528,10 +582,12 @@ export class CarnaticAudioEngine {
 
     const tick = () => {
       if (!this.isPlaying || !this.ctx) return;
-      const secPerBeat = 60 / Math.max(30, this.tempo);
+      const secPerBeat = 60 / Math.max(30, Math.min(240, this.tempo));
+      const kaalaMult = Math.max(0.25, Number(this.playKaala) || 1);
+      const noteSecPerBeat = secPerBeat / kaalaMult;
       const now = this.ctx.currentTime;
 
-      // Schedule Tala metronome beats
+      // Schedule Tala metronome beats (Tala beat stays anchored to BPM while Kaala scales swara velocity)
       while (this.nextBeatTime < now + scheduleAheadSec && this.nextIndex < this.flatQueue.length) {
         const beatIdx = this.currentBeat;
         const t = this.nextBeatTime;
@@ -552,7 +608,7 @@ export class CarnaticAudioEngine {
       // Schedule Swara notes
       while (this.nextIndex < this.flatQueue.length && this.nextNoteTime < now + scheduleAheadSec) {
         const item = this.flatQueue[this.nextIndex];
-        const durSec = item.durBeats * secPerBeat;
+        const durSec = item.durBeats * noteSecPerBeat;
         const t = this.nextNoteTime;
 
         if (item.event.type === 'swara') {
@@ -565,16 +621,16 @@ export class CarnaticAudioEngine {
                 { hz, offsetSec: 0 },
                 ...item.bowPhraseNotes.map((pn) => ({
                   hz: this.resolveSwaraHz(pn.event),
-                  offsetSec: pn.beatOffset * secPerBeat,
+                  offsetSec: pn.beatOffset * noteSecPerBeat,
                 })),
               ];
-              const bowDurSec = (item.bowTotalBeats || item.sustainTotalBeats || item.durBeats) * secPerBeat;
+              const bowDurSec = (item.bowTotalBeats || item.sustainTotalBeats || item.durBeats) * noteSecPerBeat;
               const playDur = bowDurSec > 0.14 ? bowDurSec - 0.02 : bowDurSec * 0.94;
               this.triggerViolinBowPhrase(points, t, playDur);
             } else {
-              const soundDurSec = (item.sustainTotalBeats || item.durBeats) * secPerBeat;
+              const soundDurSec = (item.sustainTotalBeats || item.durBeats) * noteSecPerBeat;
               const playDur = soundDurSec > 0.14 ? soundDurSec - 0.02 : soundDurSec * 0.94;
-              this.triggerSwara(hz, t, playDur);
+              this.triggerSwara(hz, t, playDur, item.event);
             }
           }
         }
