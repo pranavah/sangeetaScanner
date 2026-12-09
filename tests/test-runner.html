@@ -30,6 +30,8 @@
     import {
       createDefaultPerformanceConfig,
       buildPerformancePlan,
+      buildCustomStepFromSection,
+      seedCustomStepsFromPlan,
     } from '../js/performance-engine.js';
     import { CarnaticAudioEngine } from '../js/audio-engine.js';
     import { JANYA_RAGAS, MELAKARTA_RAGAS, RAGAS, SAMPLE_COMPOSITIONS, SWARASTHANA_SEMITONES } from '../js/carnatic-data.js';
@@ -258,6 +260,61 @@
     assertEq(transliterateSahityaText('kRu', 'malayalam'), 'കൃ', '"kRu" converts to Malayalam കൃ');
     assertEq(transliterateSahityaText('karuNa', 'kannada'), 'ಕರುಣ', 'Lowercase "ru" stays ರು (not ಕೃ) in karuNa');
     assertEq(transliterateSahityaText('ಕೃಷ್ಣ', 'roman'), 'kRuShNa', 'Kannada ಕೃಷ್ಣ roundtrips back to Roman kRuShNa');
+
+    // 15. Varnam Charanam-after-Ettugada (Roman + Indic) & Custom Play Format builder
+    const knVarnamSecs = parseCompositionText(
+      `# ಪಲ್ಲವಿ\nSwara: s r g p ||\n# ಅನುಪಲ್ಲವಿ\nSwara: g p d S ||\n# ಚರಣ\nSwara: p d S d ||\n# ಎತ್ತುಗಡ ಸ್ವರ 1\nSwara: p g r s ||\n# ಎತ್ತುಗಡ ಸ್ವರ 2\nSwara: S d p g ||`
+    );
+    assertEq(
+      knVarnamSecs.map((s) => s.kind),
+      ['pallavi', 'anupallavi', 'charanam', 'ettugada_swaram', 'ettugada_swaram'],
+      'Kannada Varnam headings parse into pallavi, anupallavi, charanam, ettugada_swaram'
+    );
+    const knVarnamPlan = buildPerformancePlan(knVarnamSecs, createDefaultPerformanceConfig('varnam', knVarnamSecs));
+    assertEq(
+      knVarnamPlan.map((s) => s.sectionKind),
+      ['pallavi', 'pallavi', 'anupallavi', 'anupallavi', 'charanam', 'charanam', 'ettugada_swaram', 'charanam', 'ettugada_swaram', 'charanam'],
+      'Indic Varnam plays Charanam after EVERY Ettugada Swaram'
+    );
+
+    const nkSecs = varnamSections;
+    const nkCfg = createDefaultPerformanceConfig('varnam', nkSecs);
+    const nkCustomSeed = seedCustomStepsFromPlan(nkSecs, nkCfg);
+    const seedKinds = nkCustomSeed.map((s) => s.sectionKind);
+    assertEq(
+      seedKinds,
+      ['pallavi', 'anupallavi', 'muktayi_swaram', 'pallavi', 'charanam', 'ettugada_swaram', 'charanam', 'ettugada_swaram', 'charanam', 'ettugada_swaram', 'charanam', 'ettugada_swaram', 'charanam'],
+      'seedCustomStepsFromPlan seeds Varnam steps with Charanam after every Ettugada Swaram'
+    );
+
+    // Custom sequence reordering + custom repeats/speed
+    const customCfg = createDefaultPerformanceConfig('varnam', nkSecs);
+    customCfg.mode = 'custom';
+    customCfg.customSteps = [
+      buildCustomStepFromSection(nkSecs.find((s) => s.kind === 'charanam'), nkSecs, { repeats: 1, speed: 0.5, roleLabel: 'Charanam Intro' }),
+      buildCustomStepFromSection(nkSecs.find((s) => s.title.includes('2')), nkSecs, { repeats: 2, speed: 2, roleLabel: 'Practice E2' }),
+      buildCustomStepFromSection(nkSecs.find((s) => s.kind === 'pallavi'), nkSecs, { repeats: 1, speed: 1, roleLabel: 'Finale' }),
+    ];
+    const customPlan = buildPerformancePlan(nkSecs, customCfg);
+    assertEq(
+      customPlan.map((s) => `${s.sectionKind}@${s.speedMultiplier}`),
+      ['charanam@0.5', 'ettugada_swaram@2', 'ettugada_swaram@2', 'pallavi@1'],
+      'Custom Play Format follows exact reordered sequence, repeats, and speeds'
+    );
+
+    // Cross-piece custom format reuse (Piece B lacks Muktayi, so sec-3 is Charanam instead of Muktayi)
+    const pieceBSecs = parseCompositionText(
+      `# Pallavi\nSwara: s r g p ||\n# Anupallavi\nSwara: p d S R ||\n# Charanam\nSwara: S d p g ||\n# Ettugada Swaram 1\nSwara: p g r s ||`
+    );
+    const savedVarnamCfg = createDefaultPerformanceConfig('varnam', pieceBSecs);
+    savedVarnamCfg.mode = 'custom';
+    savedVarnamCfg.customSteps = nkCustomSeed; // built on Ninnu Kori (has Muktayi as sec-3 & 4 Ettugadas)
+    const appliedToB = buildPerformancePlan(pieceBSecs, savedVarnamCfg);
+    assertEq(
+      appliedToB.map((s) => s.sectionTitle),
+      ['Pallavi', 'Pallavi', 'Anupallavi', 'Anupallavi', 'Pallavi', 'Charanam', 'Charanam', 'Ettugada Swaram 1', 'Charanam'],
+      'Saved custom format matches matching sections cleanly on another Varnam without sectionId collision'
+    );
 
     const summary = `Total: ${passed + failed} | Passed: ${passed} | Failed: ${failed}`;
     const el = document.getElementById('results');

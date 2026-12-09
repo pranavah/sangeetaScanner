@@ -21,11 +21,18 @@ import {
   parseSwaraToken,
   transliterateCompositionText,
 } from './notation-parser.js';
-import { buildPerformancePlan, createDefaultPerformanceConfig } from './performance-engine.js';
+import {
+  buildCustomStepFromSection,
+  buildPerformancePlan,
+  createDefaultPerformanceConfig,
+  resolveCustomStepSection,
+  seedCustomStepsFromPlan,
+} from './performance-engine.js';
 import { CarnaticAudioEngine } from './audio-engine.js';
 import { transliterateSahityaText } from './indic-transliterator.js';
 
 const STORAGE_KEY = 'sangeeta_scanner_library_v1';
+const CUSTOM_FORMATS_KEY = 'sangeeta_custom_formats_v1';
 
 class SangeetaApp {
   constructor() {
@@ -50,9 +57,12 @@ class SangeetaApp {
     this.perfConfig = null;
     this.plan = [];
     this.activeStepIdx = -1;
+    this.draggedCustomStepIdx = null;
+    this.previousNonCustomMode = 'varnam';
 
     this.cacheDom();
     this.populateStaticDropdowns();
+    this.populateSavedFormatsDropdown();
     this.bindEvents();
     this.loadPieceIntoState(this.library[0]);
     this.consumeHelpDraft();
@@ -111,6 +121,17 @@ class SangeetaApp {
       formSelect: document.getElementById('formSelect'),
       formDescription: document.getElementById('formDescription'),
       perfModeSelect: document.getElementById('perfModeSelect'),
+      savedFormatSelect: document.getElementById('savedFormatSelect'),
+      applySavedFormatBtn: document.getElementById('applySavedFormatBtn'),
+      deleteSavedFormatBtn: document.getElementById('deleteSavedFormatBtn'),
+      customFormatNameInput: document.getElementById('customFormatNameInput'),
+      saveCustomFormatBtn: document.getElementById('saveCustomFormatBtn'),
+      customFormatBuilder: document.getElementById('customFormatBuilder'),
+      seedCustomStepsBtn: document.getElementById('seedCustomStepsBtn'),
+      customAddSectionSelect: document.getElementById('customAddSectionSelect'),
+      customAddStepBtn: document.getElementById('customAddStepBtn'),
+      customStepsList: document.getElementById('customStepsList'),
+      standardRepeatsWrap: document.getElementById('standardRepeatsWrap'),
       flowOptionsPanel: document.getElementById('flowOptionsPanel'),
       sectionRepeatsList: document.getElementById('sectionRepeatsList'),
       queueStepCount: document.getElementById('queueStepCount'),
@@ -414,6 +435,9 @@ class SangeetaApp {
     }
     this.dom.formDescription.textContent = MUSIC_FORMS[this.state.form]?.description || '';
     this.dom.perfModeSelect.value = this.perfConfig.mode;
+    if (this.perfConfig.mode !== 'custom') {
+      this.previousNonCustomMode = this.perfConfig.mode;
+    }
   }
 
   renderTalaVisualizer(activeBeat) {
@@ -684,6 +708,18 @@ class SangeetaApp {
       panel.hidden = true;
     }
 
+    const isCustom = mode === 'custom';
+    if (this.dom.customFormatBuilder) {
+      this.dom.customFormatBuilder.hidden = !isCustom;
+    }
+    if (this.dom.standardRepeatsWrap) {
+      this.dom.standardRepeatsWrap.hidden = isCustom;
+    }
+    if (isCustom) {
+      this.renderCustomFormatBuilder();
+      return;
+    }
+
     // Per-section repeat & speed steppers
     this.dom.sectionRepeatsList.innerHTML = '';
     for (const sec of this.sections) {
@@ -726,6 +762,268 @@ class SangeetaApp {
 
       this.dom.sectionRepeatsList.appendChild(row);
     }
+  }
+
+  loadSavedCustomFormats() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(CUSTOM_FORMATS_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  populateSavedFormatsDropdown(selectedId = '') {
+    if (!this.dom.savedFormatSelect) return;
+    const formats = this.loadSavedCustomFormats();
+    this.dom.savedFormatSelect.innerHTML = '';
+    this.dom.savedFormatSelect.add(
+      new Option(`-- Saved Custom Formats (${formats.length}) --`, '')
+    );
+    for (const fmt of formats) {
+      const count = fmt.steps?.length || 0;
+      this.dom.savedFormatSelect.add(new Option(`${fmt.name} (${count} steps)`, fmt.id));
+    }
+    if (selectedId && formats.some((f) => f.id === selectedId)) {
+      this.dom.savedFormatSelect.value = selectedId;
+    }
+    this.updateSavedFormatButtons();
+  }
+
+  updateSavedFormatButtons() {
+    const selId = this.dom.savedFormatSelect?.value || '';
+    if (this.dom.deleteSavedFormatBtn) {
+      this.dom.deleteSavedFormatBtn.hidden = !selId;
+    }
+    if (this.dom.applySavedFormatBtn) {
+      this.dom.applySavedFormatBtn.disabled = !selId;
+    }
+  }
+
+  saveCurrentCustomFormat() {
+    if (!this.sections.length) return;
+    const nameRaw = (this.dom.customFormatNameInput?.value || '').trim();
+    const fallbackName = `${this.state.title || 'Piece'} Format`;
+    const name = nameRaw || fallbackName;
+
+    let stepsToSave = this.perfConfig.customSteps || [];
+    if (this.perfConfig.mode !== 'custom' || !stepsToSave.length) {
+      stepsToSave = seedCustomStepsFromPlan(this.sections, this.perfConfig);
+      this.perfConfig.customSteps = stepsToSave;
+    }
+
+    const formats = this.loadSavedCustomFormats();
+    const existingIdx = formats.findIndex(
+      (f) => f.name.toLowerCase() === name.toLowerCase() || (this.perfConfig.customFormatId && f.id === this.perfConfig.customFormatId && f.name === name)
+    );
+    const formatId = existingIdx >= 0 ? formats[existingIdx].id : `fmt-${Date.now()}`;
+    const record = {
+      id: formatId,
+      name,
+      formId: this.state.form,
+      updatedAt: new Date().toISOString(),
+      steps: stepsToSave.map((st) => ({
+        sectionId: st.sectionId,
+        sectionKind: st.sectionKind,
+        kindOccurrenceIndex: st.kindOccurrenceIndex ?? 0,
+        sectionTitle: st.sectionTitle,
+        repeats: st.repeats || 1,
+        speed: st.speed ?? 1,
+        roleLabel: st.roleLabel || '',
+      })),
+    };
+
+    if (existingIdx >= 0) formats[existingIdx] = record;
+    else formats.unshift(record);
+
+    localStorage.setItem(CUSTOM_FORMATS_KEY, JSON.stringify(formats));
+    this.perfConfig.customFormatId = formatId;
+    this.perfConfig.customFormatName = name;
+    if (this.dom.customFormatNameInput) this.dom.customFormatNameInput.value = name;
+    this.populateSavedFormatsDropdown(formatId);
+    if (this.dom.saveCustomFormatBtn) this.flashButton(this.dom.saveCustomFormatBtn, 'Saved ✓');
+  }
+
+  applySavedCustomFormat(formatId) {
+    const id = formatId || this.dom.savedFormatSelect?.value;
+    if (!id) return;
+    const formats = this.loadSavedCustomFormats();
+    const fmt = formats.find((f) => f.id === id);
+    if (!fmt) return;
+
+    const hydratedSteps = (fmt.steps || []).map((st, idx) => {
+      const matchedSec = resolveCustomStepSection(st, this.sections);
+      const baseSec = matchedSec || {
+        id: st.sectionId || `missing-${idx}`,
+        kind: st.sectionKind || '',
+        title: st.sectionTitle || 'Section',
+      };
+      return buildCustomStepFromSection(baseSec, this.sections, {
+        repeats: st.repeats || 1,
+        speed: st.speed ?? 1,
+        roleLabel: st.roleLabel || 'Custom',
+        kindOccurrenceIndex: st.kindOccurrenceIndex,
+      });
+    });
+
+    this.perfConfig.mode = 'custom';
+    this.perfConfig.customSteps = hydratedSteps;
+    this.perfConfig.customFormatId = fmt.id;
+    this.perfConfig.customFormatName = fmt.name;
+    if (this.dom.perfModeSelect) this.dom.perfModeSelect.value = 'custom';
+    if (this.dom.customFormatNameInput) this.dom.customFormatNameInput.value = fmt.name;
+    this.renderCustomizer();
+    this.rebuildPlanOnly();
+  }
+
+  deleteSelectedCustomFormat() {
+    const id = this.dom.savedFormatSelect?.value;
+    if (!id) return;
+    const remaining = this.loadSavedCustomFormats().filter((f) => f.id !== id);
+    localStorage.setItem(CUSTOM_FORMATS_KEY, JSON.stringify(remaining));
+    if (this.perfConfig.customFormatId === id) {
+      this.perfConfig.customFormatId = '';
+      this.perfConfig.customFormatName = '';
+    }
+    this.populateSavedFormatsDropdown('');
+  }
+
+  moveCustomStep(fromIdx, toIdx) {
+    const list = this.perfConfig.customSteps;
+    if (!Array.isArray(list)) return;
+    if (fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length || fromIdx === toIdx) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    this.renderCustomFormatBuilder();
+    this.rebuildPlanOnly();
+  }
+
+  renderCustomFormatBuilder() {
+    if (!this.dom.customStepsList || !this.dom.customAddSectionSelect) return;
+
+    this.dom.customAddSectionSelect.innerHTML = '';
+    for (const sec of this.sections) {
+      this.dom.customAddSectionSelect.add(new Option(sec.title, sec.id));
+    }
+
+    const steps = this.perfConfig.customSteps || [];
+    this.dom.customStepsList.innerHTML = '';
+
+    if (!steps.length) {
+      const empty = document.createElement('li');
+      empty.className = 'help-text';
+      empty.style.padding = '8px';
+      empty.textContent = 'No custom steps yet. Click "Load Standard Flow" or "+ Add Step" above.';
+      this.dom.customStepsList.appendChild(empty);
+      return;
+    }
+
+    steps.forEach((step, idx) => {
+      const resolvedSec = resolveCustomStepSection(step, this.sections);
+      const displayTitle = resolvedSec ? resolvedSec.title : `${step.sectionTitle || 'Missing section'} (unmatched)`;
+      const li = document.createElement('li');
+      li.className = 'custom-step-card';
+      li.draggable = true;
+      li.dataset.stepIndex = String(idx);
+
+      li.innerHTML = `
+        <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
+        <div class="custom-step-info">
+          <span class="custom-step-title">${idx + 1}. ${this.escapeHtml(displayTitle)}</span>
+          <span class="custom-step-meta">${this.escapeHtml(step.roleLabel || 'Custom step')}${resolvedSec ? '' : ' · no matching section'}</span>
+        </div>
+        <div class="custom-step-actions">
+          <div class="stepper">
+            <button type="button" class="cstep-rep-dec" title="Decrease repeats">−</button>
+            <span>${step.repeats || 1}×</span>
+            <button type="button" class="cstep-rep-inc" title="Increase repeats">+</button>
+          </div>
+          <select class="sec-speed-sel cstep-speed-sel" aria-label="Speed for step ${idx + 1}">
+            <option value="0.5" ${step.speed === 0.5 ? 'selected' : ''}>0.5x</option>
+            <option value="1" ${step.speed === 1 ? 'selected' : ''}>1x</option>
+            <option value="2" ${step.speed === 2 ? 'selected' : ''}>2x</option>
+            <option value="4" ${step.speed === 4 ? 'selected' : ''}>4x</option>
+            <option value="trikala" ${step.speed === 'trikala' ? 'selected' : ''}>Trikala</option>
+          </select>
+          <button type="button" class="step-icon-btn cstep-up" ${idx === 0 ? 'disabled' : ''} title="Move step up">↑</button>
+          <button type="button" class="step-icon-btn cstep-down" ${idx === steps.length - 1 ? 'disabled' : ''} title="Move step down">↓</button>
+          <button type="button" class="step-icon-btn remove cstep-remove" title="Remove step">×</button>
+        </div>
+      `;
+
+      li.addEventListener('dragstart', (e) => {
+        if (e.target.closest('button, select, input')) {
+          e.preventDefault();
+          return;
+        }
+        this.draggedCustomStepIdx = idx;
+        li.classList.add('dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(idx));
+        }
+      });
+
+      li.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        if (this.draggedCustomStepIdx !== null && this.draggedCustomStepIdx !== idx) {
+          li.classList.add('drag-over');
+        }
+      });
+
+      li.addEventListener('dragleave', () => {
+        li.classList.remove('drag-over');
+      });
+
+      li.addEventListener('drop', (e) => {
+        e.preventDefault();
+        li.classList.remove('drag-over');
+        const fromText = e.dataTransfer?.getData('text/plain');
+        const fromIdx =
+          this.draggedCustomStepIdx !== null
+            ? this.draggedCustomStepIdx
+            : fromText !== '' && fromText != null
+              ? Number(fromText)
+              : -1;
+        this.draggedCustomStepIdx = null;
+        if (Number.isInteger(fromIdx) && fromIdx >= 0 && fromIdx !== idx) {
+          this.moveCustomStep(fromIdx, idx);
+        }
+      });
+
+      li.addEventListener('dragend', () => {
+        this.draggedCustomStepIdx = null;
+        this.dom.customStepsList.querySelectorAll('.dragging, .drag-over').forEach((el) => {
+          el.classList.remove('dragging', 'drag-over');
+        });
+      });
+
+      li.querySelector('.cstep-rep-dec').addEventListener('click', () => {
+        step.repeats = Math.max(1, (step.repeats || 1) - 1);
+        this.renderCustomFormatBuilder();
+        this.rebuildPlanOnly();
+      });
+      li.querySelector('.cstep-rep-inc').addEventListener('click', () => {
+        step.repeats = Math.min(12, (step.repeats || 1) + 1);
+        this.renderCustomFormatBuilder();
+        this.rebuildPlanOnly();
+      });
+      li.querySelector('.cstep-speed-sel').addEventListener('change', (e) => {
+        const v = e.target.value;
+        step.speed = v === 'trikala' ? 'trikala' : Number(v);
+        this.rebuildPlanOnly();
+      });
+      li.querySelector('.cstep-up').addEventListener('click', () => this.moveCustomStep(idx, idx - 1));
+      li.querySelector('.cstep-down').addEventListener('click', () => this.moveCustomStep(idx, idx + 1));
+      li.querySelector('.cstep-remove').addEventListener('click', () => {
+        this.perfConfig.customSteps.splice(idx, 1);
+        this.renderCustomFormatBuilder();
+        this.rebuildPlanOnly();
+      });
+
+      this.dom.customStepsList.appendChild(li);
+    });
   }
 
   renderPerformanceQueue() {
@@ -1006,13 +1304,67 @@ class SangeetaApp {
     });
 
     this.dom.perfModeSelect.addEventListener('change', (e) => {
-      this.perfConfig.mode = e.target.value;
+      const nextMode = e.target.value;
+      if (this.perfConfig.mode !== 'custom') {
+        this.previousNonCustomMode = this.perfConfig.mode;
+      }
+      this.perfConfig.mode = nextMode;
+      if (nextMode === 'custom' && (!this.perfConfig.customSteps || !this.perfConfig.customSteps.length)) {
+        this.perfConfig.customSteps = seedCustomStepsFromPlan(this.sections, {
+          ...this.perfConfig,
+          mode: this.previousNonCustomMode || MUSIC_FORMS[this.state.form]?.defaultPerformance?.mode || 'sequential',
+        });
+      }
       this.renderCustomizer();
       this.rebuildPlanOnly();
     });
 
+    if (this.dom.seedCustomStepsBtn) {
+      this.dom.seedCustomStepsBtn.addEventListener('click', () => {
+        const baseMode = this.previousNonCustomMode || MUSIC_FORMS[this.state.form]?.defaultPerformance?.mode || 'sequential';
+        this.perfConfig.mode = 'custom';
+        this.perfConfig.customSteps = seedCustomStepsFromPlan(this.sections, {
+          ...this.perfConfig,
+          mode: baseMode,
+        });
+        this.dom.perfModeSelect.value = 'custom';
+        this.renderCustomizer();
+        this.rebuildPlanOnly();
+      });
+    }
+
+    if (this.dom.customAddStepBtn) {
+      this.dom.customAddStepBtn.addEventListener('click', () => {
+        const secId = this.dom.customAddSectionSelect?.value;
+        const sec = this.sections.find((s) => s.id === secId) || this.sections[0];
+        if (!sec) return;
+        if (!Array.isArray(this.perfConfig.customSteps)) this.perfConfig.customSteps = [];
+        this.perfConfig.mode = 'custom';
+        this.dom.perfModeSelect.value = 'custom';
+        this.perfConfig.customSteps.push(
+          buildCustomStepFromSection(sec, this.sections, { repeats: 1, speed: 1, roleLabel: 'Custom' })
+        );
+        this.renderCustomizer();
+        this.rebuildPlanOnly();
+      });
+    }
+
+    if (this.dom.saveCustomFormatBtn) {
+      this.dom.saveCustomFormatBtn.addEventListener('click', () => this.saveCurrentCustomFormat());
+    }
+    if (this.dom.savedFormatSelect) {
+      this.dom.savedFormatSelect.addEventListener('change', () => this.updateSavedFormatButtons());
+    }
+    if (this.dom.applySavedFormatBtn) {
+      this.dom.applySavedFormatBtn.addEventListener('click', () => this.applySavedCustomFormat());
+    }
+    if (this.dom.deleteSavedFormatBtn) {
+      this.dom.deleteSavedFormatBtn.addEventListener('click', () => this.deleteSelectedCustomFormat());
+    }
+
     this.dom.resetPerfBtn.addEventListener('click', () => {
       this.perfConfig = createDefaultPerformanceConfig(this.state.form, this.sections);
+      if (this.dom.perfModeSelect) this.dom.perfModeSelect.value = this.perfConfig.mode;
       this.renderCustomizer();
       this.rebuildPlanOnly();
     });

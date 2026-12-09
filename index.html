@@ -114,18 +114,50 @@
                   <option value="kirtanam">Kirtanam / Kriti Flow (Pallavi → Anupallavi → Pallavi → Charanam → Pallavi)</option>
                   <option value="trikala">Trikala Varisai / Alankaram (3 Speeds: 1x → 2x → 4x)</option>
                   <option value="sequential">Sequential (Play sections in written order)</option>
+                  <option value="custom">Custom Play Format (Drag &amp; Drop Sequence + Save)</option>
                 </select>
               </label>
+            </div>
+
+            <!-- Saved Custom Play Formats Bar -->
+            <div class="saved-formats-bar" id="savedFormatsBar">
+              <div class="saved-formats-row">
+                <select id="savedFormatSelect" aria-label="Saved custom play formats">
+                  <option value="">-- Saved Custom Formats (0) --</option>
+                </select>
+                <button type="button" id="applySavedFormatBtn" class="btn btn-xs btn-outline" title="Apply selected custom play format">Apply</button>
+                <button type="button" id="deleteSavedFormatBtn" class="btn btn-xs btn-danger" hidden title="Delete selected custom format">Delete</button>
+              </div>
+              <div class="saved-formats-row">
+                <input type="text" id="customFormatNameInput" placeholder="New format name (e.g. Concert Varnam)..." />
+                <button type="button" id="saveCustomFormatBtn" class="btn btn-xs btn-primary">Save Format</button>
+              </div>
+            </div>
+
+            <!-- Drag & Drop Custom Play Format Builder -->
+            <div id="customFormatBuilder" class="custom-format-builder" hidden>
+              <div class="custom-builder-head">
+                <h4>Drag &amp; Drop Play Order</h4>
+                <button type="button" id="seedCustomStepsBtn" class="btn btn-xs btn-outline" title="Load standard Varnam/Kriti steps into drag-and-drop list">Load Standard Flow</button>
+              </div>
+              <p class="help-text">Drag steps by <strong>⋮⋮</strong> (or use ↑/↓) to reorder sections, adjust repeats &amp; speed, then save as a reusable format.</p>
+              <div class="custom-add-step-row">
+                <select id="customAddSectionSelect" aria-label="Select section to add"></select>
+                <button type="button" id="customAddStepBtn" class="btn btn-xs btn-primary">+ Add Step</button>
+              </div>
+              <ul id="customStepsList" class="custom-steps-list"></ul>
             </div>
 
             <!-- Varnam / Kirtanam Flow Toggles -->
             <div id="flowOptionsPanel" class="flow-options-panel"></div>
 
             <!-- Per-section Repeat & Speed Customizer -->
-            <div class="section-repeats-header">
-              <h4>Customize Section Repeats (n times)</h4>
+            <div id="standardRepeatsWrap">
+              <div class="section-repeats-header">
+                <h4>Customize Section Repeats (n times)</h4>
+              </div>
+              <div id="sectionRepeatsList" class="section-repeats-list"></div>
             </div>
-            <div id="sectionRepeatsList" class="section-repeats-list"></div>
 
             <!-- Generated Concert Sequence Preview -->
             <div class="sequence-preview-wrap">

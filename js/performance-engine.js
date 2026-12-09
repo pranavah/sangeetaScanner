@@ -24,7 +24,7 @@ export function createDefaultPerformanceConfig(formId, sections) {
 
   return {
     formId,
-    mode: def.mode || 'sequential', // 'varnam' | 'kirtanam' | 'trikala' | 'sequential'
+    mode: def.mode || 'sequential', // 'varnam' | 'kirtanam' | 'trikala' | 'sequential' | 'custom'
     returnToPallaviAfterMuktayi: def.returnToPallaviAfterMuktayi ?? true,
     returnToPallaviAfterAnupallavi: def.returnToPallaviAfterAnupallavi ?? true,
     returnToPallaviAfterCharanam: def.returnToPallaviAfterCharanam ?? true,
@@ -35,7 +35,120 @@ export function createDefaultPerformanceConfig(formId, sections) {
     trikalaScope: 'per_section', // 'per_section' | 'whole_piece'
     sectionRepeats,
     sectionSpeeds,
+    customSteps: [],
+    customFormatId: '',
+    customFormatName: '',
   };
+}
+
+let customStepSeq = 1;
+function nextCustomStepId() {
+  return `cstep-${Date.now().toString(36)}-${customStepSeq++}`;
+}
+
+function normalizeSectionTitle(title) {
+  return String(title || '').trim().toLowerCase();
+}
+
+/**
+ * Create a drag-and-drop custom step descriptor for a parsed section.
+ */
+export function buildCustomStepFromSection(sec, sections = [], overrides = {}) {
+  const sameKind = sections.filter((s) => s.kind === sec.kind);
+  const kindOccurrenceIndex = Math.max(0, sameKind.findIndex((s) => s.id === sec.id));
+  return {
+    id: overrides.id || nextCustomStepId(),
+    sectionId: sec.id,
+    sectionKind: sec.kind || '',
+    kindOccurrenceIndex: overrides.kindOccurrenceIndex ?? kindOccurrenceIndex,
+    sectionTitle: sec.title,
+    repeats: Number.isFinite(Number(overrides.repeats)) ? Math.max(1, Number(overrides.repeats)) : 1,
+    speed: overrides.speed === 'trikala' ? 'trikala' : Number(overrides.speed) || 1,
+    roleLabel: overrides.roleLabel ?? '',
+  };
+}
+
+/**
+ * Resolve a custom format step to a section in the active composition,
+ * supporting both exact matches and cross-piece saved format reuse.
+ */
+export function resolveCustomStepSection(step, sections) {
+  if (!step || !sections?.length) return null;
+  const targetTitle = normalizeSectionTitle(step.sectionTitle);
+
+  const exactIdTitle = sections.find(
+    (s) => s.id === step.sectionId && (!targetTitle || normalizeSectionTitle(s.title) === targetTitle)
+  );
+  if (exactIdTitle) return exactIdTitle;
+
+  if (targetTitle) {
+    const byTitleAndKind = sections.find(
+      (s) => normalizeSectionTitle(s.title) === targetTitle && (!step.sectionKind || s.kind === step.sectionKind)
+    );
+    if (byTitleAndKind) return byTitleAndKind;
+
+    const byTitle = sections.find((s) => normalizeSectionTitle(s.title) === targetTitle);
+    if (byTitle) return byTitle;
+  }
+
+  if (step.sectionKind) {
+    const sameKind = sections.filter((s) => s.kind === step.sectionKind);
+    if (sameKind.length) {
+      const idx = Number.isInteger(step.kindOccurrenceIndex) ? step.kindOccurrenceIndex : 0;
+      if (sameKind[idx]) return sameKind[idx];
+      if (!targetTitle || idx === 0) return sameKind[0];
+      return null;
+    }
+  }
+
+  if (!step.sectionKind && step.sectionId) {
+    return sections.find((s) => s.id === step.sectionId) || null;
+  }
+  return null;
+}
+
+/**
+ * Collapse a standard performance plan (e.g. Varnam, Kirtanam, Trikala, Sequential)
+ * into editable drag-and-drop custom steps.
+ */
+export function seedCustomStepsFromPlan(sections, baseConfig) {
+  if (!sections || !sections.length) return [];
+  const formDefaultMode = MUSIC_FORMS[baseConfig?.formId]?.defaultPerformance?.mode || 'sequential';
+  const sourceMode =
+    baseConfig?.mode && baseConfig.mode !== 'custom' ? baseConfig.mode : formDefaultMode;
+
+  const tempPlan = buildPerformancePlan(sections, {
+    ...baseConfig,
+    mode: sourceMode,
+  });
+
+  const grouped = [];
+  for (const item of tempPlan) {
+    const cleanRole = (item.roleLabel || '').replace(/\s*·\s*[\d.]+x Speed$/, '').trim();
+    const prev = grouped[grouped.length - 1];
+    if (
+      prev &&
+      prev.sectionId === item.sectionId &&
+      prev.speed === item.speedMultiplier &&
+      prev.roleLabel === cleanRole
+    ) {
+      prev.repeats += 1;
+    } else {
+      const sec = sections.find((s) => s.id === item.sectionId) || {
+        id: item.sectionId,
+        kind: item.sectionKind,
+        title: item.sectionTitle,
+      };
+      grouped.push(
+        buildCustomStepFromSection(sec, sections, {
+          repeats: 1,
+          speed: item.speedMultiplier || 1,
+          roleLabel: cleanRole,
+        })
+      );
+    }
+  }
+  return grouped;
 }
 
 /**
@@ -97,7 +210,7 @@ export function buildPerformancePlan(sections, config) {
     if (anupallavi) pushSection(anupallavi, repeatsFor(anupallavi, 2), 'Purvanga');
     if (muktayi) {
       pushSection(muktayi, repeatsFor(muktayi, 1), 'Purvanga');
-      if (config.returnToPallaviAfterMuktayi && pallavi) {
+      if (config.returnToPallaviAfterMuktayi !== false && pallavi) {
         pushSection(pallavi, config.pallaviReturnRepeats || 1, 'Return to Pallavi');
       }
     }
@@ -108,7 +221,7 @@ export function buildPerformancePlan(sections, config) {
     }
     for (const ettu of ettugadas) {
       pushSection(ettu, repeatsFor(ettu, 1), 'Uttaranga');
-      if (config.interleaveCharanam && charanam) {
+      if (config.interleaveCharanam !== false && charanam) {
         pushSection(charanam, config.charanamReturnRepeats || 1, 'Return to Charanam');
       }
     }
@@ -154,6 +267,25 @@ export function buildPerformancePlan(sections, config) {
       for (const sec of sections) {
         pushSection(sec, repeatsFor(sec, 1), `${spd}x Kaalam`, spd);
       }
+    }
+  } else if (config.mode === 'custom') {
+    const steps = Array.isArray(config.customSteps) ? config.customSteps : [];
+    let prevResolved = true;
+    for (const step of steps) {
+      const targetSec = resolveCustomStepSection(step, sections);
+      if (!targetSec) {
+        prevResolved = false;
+        continue;
+      }
+      // Avoid orphan "Return to Charanam" when applying a multi-ettugada saved format to a shorter piece
+      if (step.roleLabel === 'Return to Charanam' && !prevResolved) {
+        prevResolved = false;
+        continue;
+      }
+      const reps = Number.isFinite(Number(step.repeats)) && Number(step.repeats) > 0 ? Number(step.repeats) : 1;
+      const spd = step.speed === 'trikala' ? 'trikala' : Number(step.speed) || 1;
+      pushSection(targetSec, reps, step.roleLabel || 'Custom', spd);
+      prevResolved = true;
     }
   } else {
     for (const sec of sections) {

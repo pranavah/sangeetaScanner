@@ -1177,3 +1177,174 @@ select:focus, input:focus, textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* Custom Play Formats & Drag-Drop Sequence Builder */
+.saved-formats-bar {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.saved-formats-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.saved-formats-row select,
+.saved-formats-row input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  padding: 5px 8px;
+}
+
+.custom-format-builder {
+  background: rgba(245, 158, 11, 0.05);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.custom-builder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.custom-builder-head h4 {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--accent-bright);
+}
+
+.custom-add-step-row {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.custom-add-step-row select {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  padding: 5px 8px;
+}
+
+.custom-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.custom-step-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: grab;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.custom-step-card:hover {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.custom-step-card.dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.custom-step-card.drag-over {
+  border-color: var(--accent-bright);
+  background: rgba(245, 158, 11, 0.14);
+  box-shadow: 0 0 0 1px var(--accent-bright);
+}
+
+.drag-handle {
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: -1px;
+  user-select: none;
+  padding: 2px 4px;
+}
+
+.custom-step-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.custom-step-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.custom-step-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.custom-step-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.custom-step-actions .sec-speed-sel {
+  font-size: 0.74rem;
+  padding: 3px 5px;
+}
+
+.step-icon-btn {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  cursor: pointer;
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.step-icon-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.step-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.step-icon-btn.remove:hover {
+  color: #fca5a5;
+  border-color: #ef4444;
+}

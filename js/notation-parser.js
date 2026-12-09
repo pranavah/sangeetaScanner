@@ -4,14 +4,16 @@ import { transliterateSahityaText } from './indic-transliterator.js';
 const DOT_ABOVE = '\u0307';
 const DOT_BELOW = '\u0323';
 
+const SEC_END = '(?=$|[:\\s.,\\-–—\\d()[\\]])';
+
 const SECTION_PATTERNS = [
-  { kind: 'anupallavi', regex: /^(?:#+\s*)?(?:anupallavi|anu\s*pallavi|a\.?\s*p\.?|अनुपल्लवी|అనుపల్లవి|அனுபல்லவி|ಅನುಪಲ್ಲವಿ|അനുപല്ലവി)\b[:\s.-]*(.*)$/i },
-  { kind: 'pallavi', regex: /^(?:#+\s*)?(?:pallavi|p\.?|पल्लवी|పల్లవి|பல்லவி|ಪಲ್ಲವಿ|പല്ലവി)\b[:\s.-]*(.*)$/i },
-  { kind: 'muktayi_swaram', regex: /^(?:#+\s*)?(?:muktayi\s*swar(?:am|a)?|mukthayi\s*swar(?:am|a)?|muktayi|मुक्तायी\s*स्वरम्?|ముక్తాయి\s*స్వరం?|முக்தாயி\s*ஸ்வரம்?|ಮುಕ್ತಾಯಿ\s*ಸ್ವರ|മുക്തായി\s*സ്വരം)\b[:\s.-]*(.*)$/i },
-  { kind: 'ettugada_swaram', regex: /^(?:#+\s*)?(?:ettugada\s*swar(?:am|a)?|ettugadai\s*swar(?:am|a)?|ettugada|ettugadai|charana\s*swar(?:am|a)?|swara\s*sahitya|एत्तुगड\s*स्वरम्?|ఎత్తుగడ\s*స్వరం?|எத்துகட\s*ஸ்வரம்?|ಎತ್ತುಗಡ\s*ಸ್ವರ|എത്തുഗഡ\s*സ്വരം)\b[:\s.-]*(.*)$/i },
-  { kind: 'chittaswaram', regex: /^(?:#+\s*)?(?:chitta\s*swar(?:am|a)?|chittaswaram|चिट्टस्वरम्?|చిట్టస్వరం?|சிட்டஸ்வரம்?|ಚಿಟ್ಟಸ್ವರ|ചിട്ടസ്വരം)\b[:\s.-]*(.*)$/i },
-  { kind: 'charanam', regex: /^(?:#+\s*)?(?:charanam|charam|charana|c\.?|चरणम्?|చరణం?|சரணம்?|ಚರಣ|ചരണം)\b[:\s.-]*(.*)$/i },
-  { kind: 'verse', regex: /^(?:#+\s*)?(?:sloka|shloka|viruttam|verse|chandas|exercise|varisai|alankaram|श्लोकः?|శ్లోకం?|செய்யுள்|ಶ್ಲೋಕ|ശ്ലോകം)\b[:\s.-]*(.*)$/i },
+  { kind: 'anupallavi', regex: new RegExp(`^(?:#+\\s*)?(?:anupallavi|anu\\s*pallavi|a\\.?\\s*p\\.?|अनुपल्लवी|అనుపల్లవి|அனுபல்லவி|ಅನುಪಲ್ಲವಿ|അനുപല്ലവി)${SEC_END}[:\\s.-]*(.*)$`, 'i') },
+  { kind: 'pallavi', regex: new RegExp(`^(?:#+\\s*)?(?:pallavi|p\\.?|पल्लवी|పల్లవి|பல்லவி|ಪಲ್ಲವಿ|പല്ലവി)${SEC_END}[:\\s.-]*(.*)$`, 'i') },
+  { kind: 'muktayi_swaram', regex: new RegExp(`^(?:#+\\s*)?(?:muktayi\\s*swar(?:am|a)?|mukthayi\\s*swar(?:am|a)?|muktayi|मुक्तायी\\s*स्वरम्?|ముక్తాయి\\s*స్వరం?|முக்தாயி\\s*ஸ்வரம்?|ಮುಕ್ತಾಯಿ\\s*ಸ್ವರ(?:ಂ|ಮ್)?|മുക്തായി\\s*സ്വരം?)${SEC_END}[:\\s.-]*(.*)$`, 'i') },
+  { kind: 'ettugada_swaram', regex: new RegExp(`^(?:#+\\s*)?(?:ettugada\\s*swar(?:am|a)?|ettugadai\\s*swar(?:am|a)?|ettugada|ettugadai|charana\\s*swar(?:am|a)?|swara\\s*sahitya|एत्तुगड\\s*स्वरम्?|ఎత్తుగడ\\s*స్వరం?|எத்துகட\\s*ஸ்வரம்?|ಎತ್ತುಗಡ\\s*ಸ್ವರ(?:ಂ|ಮ್)?|എത്തുഗഡ\\s*സ്വരം?)${SEC_END}[:\\s.-]*(.*)$`, 'i') },
+  { kind: 'chittaswaram', regex: new RegExp(`^(?:#+\\s*)?(?:chitta\\s*swar(?:am|a)?|chittaswaram|चिट्टस्वरम्?|చిట్టస్వరం?|சிட்டஸ்வரம்?|ಚಿಟ್ಟಸ್ವರ(?:ಂ|ಮ್)?|ചിട്ടസ്വരം?)${SEC_END}[:\\s.-]*(.*)$`, 'i') },
+  { kind: 'charanam', regex: new RegExp(`^(?:#+\\s*)?(?:charanam|charam|charana|c\\.?|चरणम्?|चरण|చరణం|చరణము|చరణ|சரணம்|சரண|ಚರಣಂ|ಚರಣ|ചരണം|ചരണ)${SEC_END}[:\\s.-]*(.*)$`, 'i') },
+  { kind: 'verse', regex: new RegExp(`^(?:#+\\s*)?(?:sloka|shloka|viruttam|verse|chandas|exercise|varisai|alankaram|श्लोकः?|శ్లోకం?|செய்யுள்|ಶ್ಲೋಕ|ശ്ലോകം)${SEC_END}[:\\s.-]*(.*)$`, 'i') },
 ];
 
 // Build reverse alias map across all scripts for multi-script swara recognition
